@@ -4,7 +4,7 @@ namespace DeveloperUnijaya\AiChatbox\Http\Controllers;
 use DeveloperUnijaya\AiChatbox\AiManager;
 use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
 use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Services\EmbeddingService;
+use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -175,8 +175,7 @@ class RagController extends Controller
         $cfg = $this->effectiveConfig();
         $query = $request->input('message');
 
-        $chunks = $document->chunks()->get(['id', 'chunk_index', 'content', 'embedding']);
-        $context = $this->retrieveContext($chunks, $query, $cfg);
+        $context = app(RagRetriever::class)->retrieve($query, (int) ($cfg['rag_top_k'] ?? 10), $document->id);
         $messages = $this->promptBuilder->buildWithChunks($query, [], $cfg, $context);
         $chunksUsed = count($context);
 
@@ -241,97 +240,6 @@ class RagController extends Controller
         return $this->aiManager->resolveConfig(
             config('ai-chatbox.active_provider', 'default')
         );
-    }
-
-    private function retrieveContext($chunks, string $query, array $cfg): array
-    {
-        $topK = max(1, (int) ($cfg['rag_top_k'] ?? 10));
-        $threshold = (float) ($cfg['rag_similarity_threshold'] ?? 0.2);
-
-        $embeddableChunks = $chunks->filter(
-            fn($c) => is_array($c->embedding) && count($c->embedding) > 0
-        );
-
-        if ($embeddableChunks->isNotEmpty()) {
-            $embeddingUrl = $cfg['rag_embedding_url'] ?? '';
-
-            if (!empty($embeddingUrl)) {
-                $embeddingToken = EmbeddingService::resolveToken($cfg);
-                $embedSvc = new EmbeddingService(
-                    $embeddingUrl,
-                    $cfg['rag_embedding_model'] ?? null,
-                    $embeddingToken,
-                    (int) ($cfg['rag_embedding_timeout'] ?? 10),
-                );
-
-                $queryEmbedding = $embedSvc->embed($query);
-
-                if ($queryEmbedding !== null) {
-                    $scored = [];
-                    foreach ($embeddableChunks as $chunk) {
-                        $emb = $chunk->embedding;
-                        if (count($emb) !== count($queryEmbedding)) {
-                            continue;
-                        }
-                        $score = $this->cosineSimilarity($queryEmbedding, $emb);
-                        if ($score >= $threshold) {
-                            $scored[] = ['content' => $chunk->content, 'score' => $score];
-                        }
-                    }
-
-                    if (!empty($scored)) {
-                        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
-                        return array_column(array_slice($scored, 0, $topK), 'content');
-                    }
-                }
-            }
-        }
-
-        // Keyword fallback
-        $stopWords = config('ai-chatbox.rag_keyword_stop_words', [
-            'what', 'which', 'where', 'when', 'how', 'why', 'who',
-            'the', 'this', 'that', 'these', 'those',
-            'are', 'was', 'were', 'will', 'would', 'can', 'could',
-            'should', 'shall', 'may', 'might', 'must',
-            'have', 'has', 'had', 'does', 'did',
-            'for', 'and', 'but', 'not', 'you', 'your',
-        ]);
-
-        $rawTokens = preg_split('/\s+/', mb_strtolower(trim($query))) ?: [];
-        $words = array_values(array_unique(array_filter(
-            array_map(fn($w) => preg_replace('/[^\p{L}\p{N}]/u', '', $w), $rawTokens),
-            fn($w) => mb_strlen($w) >= 3 && !in_array($w, $stopWords, true)
-        )));
-
-        if (empty($words)) {
-            return [];
-        }
-
-        return $chunks->filter(function ($chunk) use ($words) {
-            $lower = mb_strtolower($chunk->content);
-            foreach ($words as $word) {
-                if (str_contains($lower, $word)) {
-                    return true;
-                }
-            }
-            return false;
-        })->map(function ($chunk) use ($words) {
-            $lower = mb_strtolower($chunk->content);
-            $hits = array_sum(array_map(fn($w) => substr_count($lower, $w), $words));
-            return ['content' => $chunk->content, 'hits' => $hits];
-        })->sortByDesc('hits')->take($topK)->pluck('content')->toArray();
-    }
-
-    private function cosineSimilarity(array $a, array $b): float
-    {
-        $dot = $normA = $normB = 0.0;
-        foreach ($a as $i => $val) {
-            $dot += $val * $b[$i];
-            $normA += $val * $val;
-            $normB += $b[$i] * $b[$i];
-        }
-        $denom = sqrt($normA) * sqrt($normB);
-        return $denom > 0.0 ? (float) ($dot / $denom) : 0.0;
     }
 
     private function processDocument(RagDocument $document, string $content): void

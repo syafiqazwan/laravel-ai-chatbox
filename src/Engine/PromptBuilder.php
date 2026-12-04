@@ -1,7 +1,6 @@
 <?php
 namespace DeveloperUnijaya\AiChatbox\Engine;
 
-use DeveloperUnijaya\AiChatbox\Services\EmbeddingService;
 use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
 use Illuminate\Support\Facades\Log;
 
@@ -189,15 +188,7 @@ class PromptBuilder
         }
 
         try {
-            $embeddingToken = EmbeddingService::resolveToken($cfg);
-            $retriever = new RagRetriever(new EmbeddingService(
-                $cfg['rag_embedding_url'] ?? null,
-                $cfg['rag_embedding_model'] ?? null,
-                $embeddingToken,
-                (int) ($cfg['rag_embedding_timeout'] ?? 10),
-            ));
-
-            return $retriever->retrieve($query);
+            return app(RagRetriever::class)->retrieve($query, (int) ($cfg['rag_top_k'] ?? 10));
         } catch (\Throwable $e) {
             Log::warning('AI Chatbox RAG retrieval failed', ['error' => $e->getMessage()]);
 

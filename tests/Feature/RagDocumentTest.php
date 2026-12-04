@@ -122,23 +122,6 @@ class RagDocumentTest extends TestCase
         $this->assertSame('test', RagDocument::first()?->title);
     }
 
-    // ── Embedding stored as array ─────────────────────────────────────────────
-
-    public function test_chunks_store_embedding_as_array(): void
-    {
-        $this->mockGuzzle([$this->mockEmbedding()]);
-
-        $this->withoutMiddleware()
-            ->post('/ai-chatbox/rag', [
-                'file' => $this->fakeFile('Hello world.', 'txt'),
-            ]);
-
-        $chunk = RagChunk::first();
-        $this->assertIsArray($chunk->embedding);
-        $this->assertCount(3, $chunk->embedding);
-        $this->assertEqualsWithDelta(0.1, $chunk->embedding[0], 0.001);
-    }
-
     // ── Delete ────────────────────────────────────────────────────────────────
 
     public function test_delete_removes_document_and_its_chunks(): void
@@ -245,7 +228,7 @@ class RagDocumentTest extends TestCase
 
     public function test_rag_context_is_injected_into_chat_when_enabled(): void
     {
-        // Seed a ready document with a known chunk + embedding
+        // Seed a ready document with a known chunk
         $doc = RagDocument::create([
             'title' => 'FAQ',
             'original_filename' => 'faq.txt',
@@ -258,22 +241,17 @@ class RagDocumentTest extends TestCase
             'document_id' => $doc->id,
             'chunk_index' => 0,
             'content' => 'Laravel is a PHP framework.',
-            'embedding' => [1.0, 0.0, 0.0], // unit vector
         ]);
 
         // Enable RAG
         $this->app['config']->set('ai-chatbox.rag_enabled', true);
 
-        // Two Guzzle calls: 1 embedding (query), 1 chat completion
-        $embeddingResponse = new Response(200, ['Content-Type' => 'application/json'], json_encode([
-            'data' => [['embedding' => [1.0, 0.0, 0.0]]], // identical → similarity 1.0
-        ]));
-
+        // One Guzzle call: the chat completion (retrieval is keyword-only, no HTTP)
         $chatResponse = new Response(200, ['Content-Type' => 'application/json'], json_encode([
             'choices' => [['message' => ['content' => 'Laravel is great!']]],
         ]));
 
-        $this->mockGuzzle([$embeddingResponse, $chatResponse]);
+        $this->mockGuzzle([$chatResponse]);
 
         $response = $this->postJson('/ai-chatbox/message', ['message' => 'What is Laravel?']);
 

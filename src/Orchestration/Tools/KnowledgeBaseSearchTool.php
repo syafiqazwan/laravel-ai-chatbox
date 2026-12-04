@@ -3,18 +3,17 @@ namespace DeveloperUnijaya\AiChatbox\Orchestration\Tools;
 
 use DeveloperUnijaya\AiChatbox\AiManager;
 use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
-use DeveloperUnijaya\AiChatbox\Services\EmbeddingService;
 use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Lets the model search the RAG knowledge base on demand (vector or keyword,
- * following the same resolution as automatic RAG injection). This turns RAG from a
+ * Lets the model search the RAG knowledge base on demand (keyword search over
+ * the stored knowledge base, same as automatic RAG injection). This turns RAG from a
  * push (always injected) into a pull (model decides when it needs to look something up).
  *
- * Off by default — add it to `orchestrator_tools` to enable. Resolves embedding
- * settings from the active provider, exactly like PromptBuilder's auto-injection.
+ * Off by default — add it to `orchestrator_tools` to enable. Honors the active
+ * provider's `rag_enabled` / `rag_top_k`, exactly like PromptBuilder's auto-injection.
  */
 class KnowledgeBaseSearchTool implements ToolInterface
 {
@@ -60,15 +59,12 @@ class KnowledgeBaseSearchTool implements ToolInterface
 
         $cfg = $this->aiManager->resolveConfig(config('ai-chatbox.active_provider', 'default'));
 
+        if (!($cfg['rag_enabled'] ?? false)) {
+            return ['query' => $query, 'match_count' => 0, 'passages' => []];
+        }
+
         try {
-            $embeddingToken = EmbeddingService::resolveToken($cfg);
-            $retriever = new RagRetriever(new EmbeddingService(
-                $cfg['rag_embedding_url'] ?? null,
-                $cfg['rag_embedding_model'] ?? null,
-                $embeddingToken,
-                (int) ($cfg['rag_embedding_timeout'] ?? 10),
-            ));
-            $chunks = $retriever->retrieve($query);
+            $chunks = app(RagRetriever::class)->retrieve($query, (int) ($cfg['rag_top_k'] ?? 10));
         } catch (\Throwable $e) {
             Log::warning('AI Chatbox orchestrator: knowledge_base_search failed.', ['error' => $e->getMessage()]);
             return ['error' => 'Knowledge base search failed.'];

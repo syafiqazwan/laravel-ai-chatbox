@@ -71,13 +71,6 @@ class RagChunksPageTest extends TestCase
         ]));
     }
 
-    private function embedResponse(array $vector = [1.0, 0.0, 0.0]): Response
-    {
-        return new Response(200, ['Content-Type' => 'application/json'], json_encode([
-            'data' => [['embedding' => $vector]],
-        ]));
-    }
-
     // ── GET /{id}/chunks — page rendering ─────────────────────────────────────
 
     public function test_chunks_page_returns_200_for_a_ready_document(): void
@@ -240,7 +233,7 @@ class RagChunksPageTest extends TestCase
 
     public function test_chat_returns_no_context_reply_when_nothing_matches(): void
     {
-        // Chunk has no embedding → keyword fallback; query words won't match the chunk.
+        // Keyword retrieval; query words won't match the chunk.
         // With no matching context, the rag_no_context_prompt guard is injected as a
         // system message and the AI is called (same as the live chatbox behaviour).
         $doc = $this->makeReadyDocument();
@@ -258,7 +251,7 @@ class RagChunksPageTest extends TestCase
 
     public function test_chat_returns_ai_reply_via_keyword_retrieval(): void
     {
-        // Chunk has no embedding → retrieveContext() uses keyword fallback automatically
+        // Keyword retrieval
         $doc = $this->makeReadyDocument();
         $this->addChunk($doc, 'Laravel ships with the Artisan CLI.', null);
 
@@ -291,48 +284,6 @@ class RagChunksPageTest extends TestCase
         $this->assertLessThanOrEqual(3, $chunksUsed);
     }
 
-    // ── POST /{id}/chat — vector retrieval ────────────────────────────────────
-
-    public function test_chat_returns_ai_reply_via_vector_retrieval(): void
-    {
-        // The base test config has rag_embedding_url set globally, so the provider
-        // config inherits it and vector retrieval is attempted for embedded chunks.
-        $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with Eloquent ORM.', [1.0, 0.0, 0.0]);
-
-        // First Guzzle call: embed the query; second: AI chat completion
-        $this->mockGuzzle([
-            $this->embedResponse([1.0, 0.0, 0.0]), // identical vector → similarity 1.0
-            $this->chatResponse('Eloquent ORM is Laravel\'s fluent query builder.'),
-        ]);
-
-        $this->withoutMiddleware()
-            ->postJson("/ai-chatbox/rag/{$doc->id}/chat", ['message' => 'What ORM does Laravel use?'])
-            ->assertOk()
-            ->assertJson([
-                'reply'       => "Eloquent ORM is Laravel's fluent query builder.",
-                'chunks_used' => 1,
-            ]);
-    }
-
-    public function test_chat_falls_back_to_keyword_when_vector_score_is_below_threshold(): void
-    {
-        // Chunk has an embedding; query embedding will be orthogonal → similarity 0 < threshold
-        // → scored empty → falls through to keyword fallback
-        $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with Artisan commands.', [1.0, 0.0, 0.0]);
-
-        $this->mockGuzzle([
-            $this->embedResponse([0.0, 1.0, 0.0]), // orthogonal → cosine = 0.0 < 0.2 threshold
-            $this->chatResponse('Artisan is great.'),
-        ]);
-
-        $this->withoutMiddleware()
-            ->postJson("/ai-chatbox/rag/{$doc->id}/chat", ['message' => 'Tell me about Artisan'])
-            ->assertOk()
-            ->assertJsonPath('chunks_used', 1);
-    }
-
     // ── POST /{id}/chat — no history persistence ──────────────────────────────
 
     public function test_chat_does_not_save_conversation_or_message_records(): void
@@ -354,7 +305,7 @@ class RagChunksPageTest extends TestCase
 
     public function test_chat_returns_502_when_ai_call_fails(): void
     {
-        // Chunk with no embedding → keyword fallback returns a match
+        // Keyword retrieval returns a match
         $doc = $this->makeReadyDocument();
         $this->addChunk($doc, 'Laravel uses Eloquent for database queries.', null);
 

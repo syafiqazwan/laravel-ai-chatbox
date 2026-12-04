@@ -1,7 +1,6 @@
 <?php
 namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
 
-use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
 use DeveloperUnijaya\AiChatbox\Models\RagChunk;
@@ -34,9 +33,6 @@ class RagContextInjectionTest extends TestCase
             'rag_enabled' => true,
             'rag_context_prompt' => "Answer using ONLY this context.\n\nContext:\n{chunks}",
             'rag_no_context_prompt' => 'NO_CONTEXT_GUARD: refuse factual answers.',
-            'rag_embedding_url' => 'http://embed.example.com/v1/embeddings',
-            'rag_embedding_model' => 'test-embed',
-            'rag_embedding_timeout' => 10,
         ], $overrides);
     }
 
@@ -95,11 +91,11 @@ class RagContextInjectionTest extends TestCase
         $this->assertStringNotContainsString('NO_CONTEXT_GUARD', json_encode($messages));
     }
 
-    // ── Keyword fallback (no embedding URL) ──────────────────────────────────
+    // ── Keyword search ────────────────────────────────────────────────────────
 
-    public function test_keyword_fallback_injects_matching_chunk_when_embedding_unavailable(): void
+    public function test_keyword_search_injects_matching_chunk(): void
     {
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => true]);
+        config(['ai-chatbox.rag_enabled' => true]);
 
         $doc = RagDocument::create([
             'title' => 'Shipping Policy',
@@ -114,14 +110,12 @@ class RagContextInjectionTest extends TestCase
             'document_id' => $doc->id,
             'chunk_index' => 0,
             'content' => 'Widgets ship within three business days.',
-            'embedding' => null,
         ]);
 
-        // No embedding URL → EmbeddingService returns null immediately → keyword fallback fires.
         $messages = $this->builder->build(
             'When do widgets ship?',
             [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
+            $this->cfg(['api_token' => 'tok'])
         );
 
         $injected = $this->ragSystemMessage($messages);
@@ -131,9 +125,9 @@ class RagContextInjectionTest extends TestCase
         $this->assertStringContainsString('Widgets ship within three business days.', $this->ragUserContent($messages));
     }
 
-    public function test_keyword_fallback_respects_top_k_limit(): void
+    public function test_keyword_search_respects_top_k_limit(): void
     {
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => true, 'ai-chatbox.rag_top_k' => 2]);
+        config(['ai-chatbox.rag_enabled' => true]);
 
         $doc = RagDocument::create([
             'title' => 'Policies',
@@ -149,14 +143,13 @@ class RagContextInjectionTest extends TestCase
                 'document_id' => $doc->id,
                 'chunk_index' => $i - 1,
                 'content' => "Policy chunk {$i}: this policy applies.",
-                'embedding' => null,
             ]);
         }
 
         $messages = $this->builder->build(
             'policy',
             [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
+            $this->cfg(['api_token' => 'tok', 'rag_top_k' => 2])
         );
 
         $this->assertNotNull($this->ragSystemMessage($messages));
@@ -165,9 +158,9 @@ class RagContextInjectionTest extends TestCase
         $this->assertSame(2, substr_count($this->ragUserContent($messages), 'Policy chunk'));
     }
 
-    public function test_keyword_fallback_ignores_words_shorter_than_3_chars(): void
+    public function test_keyword_search_ignores_words_shorter_than_3_chars(): void
     {
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => true]);
+        config(['ai-chatbox.rag_enabled' => true]);
 
         $doc = RagDocument::create([
             'title' => 'Doc',
@@ -182,56 +175,23 @@ class RagContextInjectionTest extends TestCase
             'document_id' => $doc->id,
             'chunk_index' => 0,
             'content' => 'Unrelated content here.',
-            'embedding' => null,
         ]);
 
         // Query "is it ok" → all words are ≤2 chars → no match → guard injected.
         $messages = $this->builder->build(
             'is it ok',
             [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
+            $this->cfg(['api_token' => 'tok'])
         );
 
         $injected = $this->ragSystemMessage($messages);
         $this->assertStringContainsString('NO_CONTEXT_GUARD', $injected);
     }
 
-    public function test_keyword_fallback_disabled_returns_guard_when_embedding_unavailable(): void
-    {
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => false]);
-
-        $doc = RagDocument::create([
-            'title' => 'Doc',
-            'original_filename' => 'doc.txt',
-            'file_type' => 'txt',
-            'status' => 'ready',
-            'chunk_count' => 1,
-            'content' => 'Widgets ship within three business days.',
-        ]);
-
-        RagChunk::create([
-            'document_id' => $doc->id,
-            'chunk_index' => 0,
-            'content' => 'Widgets ship within three business days.',
-            'embedding' => null,
-        ]);
-
-        $messages = $this->builder->build(
-            'When do widgets ship?',
-            [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
-        );
-
-        $injected = $this->ragSystemMessage($messages);
-        // Fallback disabled → embedding null → guard injected, chunk NOT injected.
-        $this->assertStringContainsString('NO_CONTEXT_GUARD', $injected);
-        $this->assertStringNotContainsString('Widgets ship', $injected);
-    }
-
-    public function test_keyword_fallback_skips_documents_with_no_chunks(): void
+    public function test_keyword_search_skips_documents_with_no_chunks(): void
     {
         // A still-processing document has chunk_count=0 — should not appear in results.
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => true]);
+        config(['ai-chatbox.rag_enabled' => true]);
 
         RagDocument::create([
             'title' => 'Processing Doc',
@@ -245,7 +205,7 @@ class RagContextInjectionTest extends TestCase
         $messages = $this->builder->build(
             'When do widgets ship?',
             [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
+            $this->cfg(['api_token' => 'tok'])
         );
 
         $injected = $this->ragSystemMessage($messages);
@@ -253,11 +213,11 @@ class RagContextInjectionTest extends TestCase
         $this->assertStringNotContainsString('Widgets ship', $injected);
     }
 
-    public function test_keyword_fallback_includes_failed_documents_that_have_chunks(): void
+    public function test_keyword_search_includes_failed_documents_that_have_chunks(): void
     {
-        // A document whose embedding failed (status='failed') but whose text was chunked
+        // A document that failed ingestion (status='failed') but whose text was chunked
         // should still be searchable via keyword retrieval in the live chatbox.
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_keyword_fallback' => true]);
+        config(['ai-chatbox.rag_enabled' => true]);
 
         $doc = RagDocument::create([
             'title' => 'Embed Failed Doc',
@@ -273,13 +233,12 @@ class RagContextInjectionTest extends TestCase
             'document_id' => $doc->id,
             'chunk_index' => 0,
             'content' => 'Widgets ship within three business days.',
-            'embedding' => null,
         ]);
 
         $messages = $this->builder->build(
             'When do widgets ship?',
             [],
-            $this->cfg(['rag_embedding_url' => '', 'api_token' => 'tok'])
+            $this->cfg(['api_token' => 'tok'])
         );
 
         $injected = $this->ragSystemMessage($messages);
@@ -307,12 +266,6 @@ class RagContextInjectionTest extends TestCase
             'document_id' => $doc->id,
             'chunk_index' => 0,
             'content' => 'Widgets ship in 3 days.',
-            'embedding' => [1.0, 0.0, 0.0],
-        ]);
-
-        // Query embedding identical to the chunk → cosine similarity 1.0 ≥ threshold.
-        $this->mockGuzzle([
-            new Response(200, [], json_encode(['data' => [['embedding' => [1.0, 0.0, 0.0]]]])),
         ]);
 
         $messages = $this->builder->build('When do widgets ship?', [], $this->cfg());
@@ -326,54 +279,5 @@ class RagContextInjectionTest extends TestCase
         $user = $this->ragUserContent($messages);
         $this->assertStringContainsString('Widgets ship in 3 days.', $user);
         $this->assertStringContainsString('<reference_material>', $user);
-    }
-
-    public function test_vector_retrieval_ranks_and_limits_chunks_by_similarity(): void
-    {
-        // Three chunks with distinct embeddings; the query points at the first
-        // axis. Exercises the streamed (lazyById) scoring path: correct ranking,
-        // top-K limit, and the similarity-threshold cut all at once.
-        config(['ai-chatbox.rag_enabled' => true, 'ai-chatbox.rag_top_k' => 2]);
-
-        $doc = RagDocument::create([
-            'title' => 'Doc',
-            'original_filename' => 'doc.txt',
-            'file_type' => 'txt',
-            'status' => 'ready',
-            'chunk_count' => 3,
-            'content' => 'multi',
-        ]);
-
-        $rows = [
-            ['content' => 'BEST match chunk.',    'embedding' => [1.0, 0.0, 0.0]],   // cosine 1.0
-            ['content' => 'PARTIAL match chunk.', 'embedding' => [0.8, 0.6, 0.0]],   // cosine 0.8
-            ['content' => 'IRRELEVANT chunk.',    'embedding' => [0.0, 0.0, 1.0]],   // cosine 0.0 → below threshold
-        ];
-        foreach ($rows as $i => $row) {
-            RagChunk::create([
-                'document_id' => $doc->id,
-                'chunk_index' => $i,
-                'content' => $row['content'],
-                'embedding' => $row['embedding'],
-            ]);
-        }
-
-        // Query embedding aligned with the first axis.
-        $this->mockGuzzle([
-            new Response(200, [], json_encode(['data' => [['embedding' => [1.0, 0.0, 0.0]]]])),
-        ]);
-
-        $user = $this->ragUserContent($this->builder->build('best?', [], $this->cfg()));
-
-        // top_k=2 → only the two highest-scoring chunks, best first; the
-        // below-threshold chunk is excluded entirely.
-        $this->assertStringContainsString('BEST match chunk.', $user);
-        $this->assertStringContainsString('PARTIAL match chunk.', $user);
-        $this->assertStringNotContainsString('IRRELEVANT chunk.', $user);
-        $this->assertLessThan(
-            strpos($user, 'PARTIAL match chunk.'),
-            strpos($user, 'BEST match chunk.'),
-            'Higher-similarity chunk should appear first.'
-        );
     }
 }
