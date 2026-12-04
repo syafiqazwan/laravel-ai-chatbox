@@ -16,8 +16,6 @@ use DeveloperUnijaya\AiChatbox\Tests\TestCase;
  *
  * The base TestCase already wires:
  *   active_provider = testprovider  (api_url + api_token set)
- *   rag_embedding_url = 'http://embed.example.com/v1/embeddings'
- *   rag_embedding_model = 'test-embed'
  */
 class RagChunksPageTest extends TestCase
 {
@@ -40,14 +38,12 @@ class RagChunksPageTest extends TestCase
     private function addChunk(
         RagDocument $doc,
         string $content,
-        ?array $embedding = null,
         int $index = 0,
     ): RagChunk {
         $chunk = RagChunk::create([
             'document_id' => $doc->id,
             'chunk_index' => $index,
             'content'     => $content,
-            'embedding'   => $embedding,
         ]);
         $doc->increment('chunk_count');
         return $chunk;
@@ -110,26 +106,15 @@ class RagChunksPageTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_chunks_page_shows_vector_badge_for_embedded_chunks(): void
+    public function test_chunks_page_has_no_vector_ui(): void
     {
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Vectorised chunk content.', [0.1, 0.2, 0.3]);
+        $this->addChunk($doc, 'Some chunk content.');
 
         $this->withoutMiddleware()
             ->get("/ai-chatbox/rag/{$doc->id}/chunks")
             ->assertOk()
-            ->assertSee('Vector');
-    }
-
-    public function test_chunks_page_shows_keyword_badge_for_unembedded_chunks(): void
-    {
-        $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Keyword-only chunk content.', null);
-
-        $this->withoutMiddleware()
-            ->get("/ai-chatbox/rag/{$doc->id}/chunks")
-            ->assertOk()
-            ->assertSee('Keyword');
+            ->assertDontSee('Vector');
     }
 
     public function test_chunks_page_disables_chat_when_api_url_is_missing(): void
@@ -202,7 +187,7 @@ class RagChunksPageTest extends TestCase
             'chunk_count'       => 1,
             'error_message'     => 'Embedding failed for all 1 chunks.',
         ]);
-        $this->addChunk($doc, 'Laravel supports multiple database drivers.', null);
+        $this->addChunk($doc, 'Laravel supports multiple database drivers.');
 
         $this->mockGuzzle([$this->chatResponse('Laravel supports SQLite, MySQL, and more.')]);
 
@@ -237,7 +222,7 @@ class RagChunksPageTest extends TestCase
         // With no matching context, the rag_no_context_prompt guard is injected as a
         // system message and the AI is called (same as the live chatbox behaviour).
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel is a PHP framework.', null);
+        $this->addChunk($doc, 'Laravel is a PHP framework.');
 
         $this->mockGuzzle([$this->chatResponse("I don't have that information in my knowledge base.")]);
 
@@ -253,7 +238,7 @@ class RagChunksPageTest extends TestCase
     {
         // Keyword retrieval
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with the Artisan CLI.', null);
+        $this->addChunk($doc, 'Laravel ships with the Artisan CLI.');
 
         $this->mockGuzzle([$this->chatResponse('Artisan is a powerful command-line tool.')]);
 
@@ -270,7 +255,7 @@ class RagChunksPageTest extends TestCase
     {
         $doc = $this->makeReadyDocument();
         foreach (range(1, 3) as $i) {
-            $this->addChunk($doc, "Eloquent fact {$i}: important ORM detail.", null, $i - 1);
+            $this->addChunk($doc, "Eloquent fact {$i}: important ORM detail.", $i - 1);
         }
 
         $this->mockGuzzle([$this->chatResponse('Here is some Eloquent info.')]);
@@ -284,12 +269,28 @@ class RagChunksPageTest extends TestCase
         $this->assertLessThanOrEqual(3, $chunksUsed);
     }
 
+    public function test_chat_only_retrieves_chunks_from_the_requested_document(): void
+    {
+        $docA = $this->makeReadyDocument('Doc A');
+        $this->addChunk($docA, 'refund policy A');
+        $docB = $this->makeReadyDocument('Doc B');
+        $this->addChunk($docB, 'refund policy B1', 0);
+        $this->addChunk($docB, 'refund policy B2', 1);
+
+        $this->mockGuzzle([$this->chatResponse('Refund info.')]);
+
+        $this->withoutMiddleware()
+            ->postJson("/ai-chatbox/rag/{$docA->id}/chat", ['message' => 'refund'])
+            ->assertOk()
+            ->assertJson(['chunks_used' => 1]);
+    }
+
     // ── POST /{id}/chat — no history persistence ──────────────────────────────
 
     public function test_chat_does_not_save_conversation_or_message_records(): void
     {
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with Artisan CLI.', null);
+        $this->addChunk($doc, 'Laravel ships with Artisan CLI.');
 
         $this->mockGuzzle([$this->chatResponse('Artisan is a command-line tool.')]);
 
@@ -307,7 +308,7 @@ class RagChunksPageTest extends TestCase
     {
         // Keyword retrieval returns a match
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel uses Eloquent for database queries.', null);
+        $this->addChunk($doc, 'Laravel uses Eloquent for database queries.');
 
         // AI call throws a network error
         $this->mockGuzzle([
@@ -326,7 +327,7 @@ class RagChunksPageTest extends TestCase
     public function test_chat_returns_502_when_ai_returns_server_error(): void
     {
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel uses Eloquent for database queries.', null);
+        $this->addChunk($doc, 'Laravel uses Eloquent for database queries.');
 
         $this->mockGuzzle([
             new Response(500, [], json_encode(['error' => 'Internal Server Error'])),
@@ -344,7 +345,7 @@ class RagChunksPageTest extends TestCase
         $this->app['config']->set('ai-chatbox.stream', true);
 
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with Artisan CLI.', null);
+        $this->addChunk($doc, 'Laravel ships with Artisan CLI.');
 
         $this->mockGuzzle([$this->sseResponse(['Artisan', ' is', ' great.'])]);
 
@@ -365,7 +366,7 @@ class RagChunksPageTest extends TestCase
         $this->app['config']->set('ai-chatbox.stream', true);
 
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel uses Eloquent ORM.', null);
+        $this->addChunk($doc, 'Laravel uses Eloquent ORM.');
 
         $this->mockGuzzle([$this->sseResponse(['Eloquent', ' handles', ' queries.'])]);
 
@@ -386,7 +387,7 @@ class RagChunksPageTest extends TestCase
         $this->app['config']->set('ai-chatbox.stream', true);
 
         $doc = $this->makeReadyDocument();
-        $this->addChunk($doc, 'Laravel ships with Artisan CLI.', null);
+        $this->addChunk($doc, 'Laravel ships with Artisan CLI.');
 
         $this->mockGuzzle([
             new ConnectException(

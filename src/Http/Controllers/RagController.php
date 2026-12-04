@@ -24,29 +24,12 @@ class RagController extends Controller
 
     public function index(): View
     {
-        $documents = RagDocument::withCount([
-            'chunks',
-            'chunks as vector_count' => fn($q) => $q->whereNotNull('embedding'),
-        ])->latest()->get();
+        $documents = RagDocument::withCount('chunks')->latest()->get();
         $cfg = $this->effectiveConfig();
-
-        $embeddingUrl = $cfg['rag_embedding_url'] ?? '';
-        $embeddingModel = $cfg['rag_embedding_model'] ?? '';
-
-        $embeddingConfigured = !empty($embeddingUrl) && !empty($embeddingModel);
-        // URL absent → keyword-only mode: uploads work, no vectors generated.
-        // URL present but model absent → broken config: uploads disabled.
-        $keywordOnlyMode = empty($embeddingUrl);
-        $uploadEnabled = $embeddingConfigured || $keywordOnlyMode;
 
         return view('ai-chatbox::rag', [
             'documents' => $documents,
             'ragEnabled' => (bool) ($cfg['rag_enabled'] ?? false),
-            'embeddingUrl' => $embeddingUrl,
-            'embeddingModel' => $embeddingModel,
-            'embeddingConfigured' => $embeddingConfigured,
-            'keywordOnlyMode' => $keywordOnlyMode,
-            'uploadEnabled' => $uploadEnabled,
             'themeColor' => config('ai-chatbox.theme_color', '#0dad35'),
             'colorScheme' => config('ai-chatbox.color_scheme', 'auto'),
         ]);
@@ -106,7 +89,7 @@ class RagController extends Controller
             ->with('success', "'{$title}' deleted.");
     }
 
-    // ── Reprocess (re-chunk + re-embed) ───────────────────────────────────────
+    // ── Reprocess (re-chunk) ───────────────────────────────────────
 
     public function reprocess(int $id): RedirectResponse
     {
@@ -136,7 +119,7 @@ class RagController extends Controller
     public function chunks(int $id): View
     {
         $document = RagDocument::findOrFail($id);
-        $chunks = $document->chunks()->get(['id', 'chunk_index', 'content', 'embedding']);
+        $chunks = $document->chunks()->get(['id', 'chunk_index', 'content']);
         $cfg = $this->effectiveConfig();
 
         $apiUrl = $cfg['api_url'] ?? '';

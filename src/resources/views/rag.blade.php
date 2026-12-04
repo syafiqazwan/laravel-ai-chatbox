@@ -10,7 +10,6 @@
     @else
         <span class="text-red-500 dark:text-red-400 font-semibold">Disabled</span>
     @endif
-    &nbsp;·&nbsp; Model: <span class="text-gray-600 dark:text-gray-300">{{ $embeddingModel ?: '—' }}</span>
 @endsection
 
 @push('styles')
@@ -43,14 +42,10 @@
     .badge-pending    { background: #fef9c3; color: #854d0e; }
     .badge-processing { background: #dbeafe; color: #1e40af; }
     .badge-failed     { background: #fee2e2; color: #991b1b; }
-    .badge-partial    { background: #ffedd5; color: #9a3412; }
-    .badge-keyword    { background: #f3f4f6; color: #374151; }
     .dark .badge-ready      { background: #14532d; color: #86efac; }
     .dark .badge-pending    { background: #713f12; color: #fde68a; }
     .dark .badge-processing { background: #1e3a5f; color: #93c5fd; }
     .dark .badge-failed     { background: #7f1d1d; color: #fca5a5; }
-    .dark .badge-partial    { background: #431407; color: #fdba74; }
-    .dark .badge-keyword    { background: #1f2937; color: #9ca3af; }
 
     /* Spinner */
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -86,14 +81,10 @@
             <div class="spinner spinner-lg" style="color:var(--theme)"></div>
             <div>
                 <p id="overlay-title" class="font-semibold text-gray-800 dark:text-gray-100 text-base">
-                    @if($keywordOnlyMode) Saving &amp; Chunking… @else Uploading &amp; Indexing… @endif
+                    Saving &amp; Chunking…
                 </p>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    @if($keywordOnlyMode)
-                        Chunking document and saving to database.<br>Keyword search will be available immediately.
-                    @else
-                        Chunking and embedding document.<br>This may take a moment for large files.
-                    @endif
+                    Chunking document and saving to database.<br>Keyword search will be available immediately.
                 </p>
             </div>
             <div class="progress-bar w-full"><div class="progress-bar-inner"></div></div>
@@ -106,7 +97,6 @@
         Upload <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">.md</code> or
         <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">.txt</code> files.
         Relevant chunks are automatically injected into every AI request.
-        <span class="text-gray-400 dark:text-gray-500 ml-1">Endpoint: {{ $embeddingUrl ?: '—' }}</span>
     </p>
 
     {{-- ── Validation errors ────────────────────────────────────────────────── --}}
@@ -120,44 +110,8 @@
     </div>
     @endif
 
-    {{-- ── Embedding config warning ─────────────────────────────────────────── --}}
-    @if($keywordOnlyMode)
-    {{-- No embedding URL → keyword-only mode. Upload is still allowed. --}}
-    <div class="mb-6 flex items-start gap-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-5 py-4 text-sm text-amber-800 dark:text-amber-300">
-        <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-        </svg>
-        <div>
-            <p class="font-semibold">No embedding URL — keyword search mode</p>
-            <p class="mt-1 text-amber-700 dark:text-amber-400">
-                <code class="bg-amber-100 dark:bg-amber-900/50 px-1 rounded">rag_embedding_url</code> is not set.
-                Files can still be uploaded and chunked — text is saved to the database and retrieved by keyword matching.
-                Vector (semantic) search is disabled until you configure a provider-specific embedding URL
-                (e.g. <code class="bg-amber-100 dark:bg-amber-900/50 px-1 rounded">LMSTUDIO_EMBEDDING_URL</code> +
-                <code class="bg-amber-100 dark:bg-amber-900/50 px-1 rounded">LMSTUDIO_EMBEDDING_MODEL</code>).
-            </p>
-        </div>
-    </div>
-    @elseif(!$embeddingConfigured)
-    {{-- URL is set but model is missing → broken config, uploads disabled. --}}
-    <div class="mb-6 flex items-start gap-3 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 px-5 py-4 text-sm text-red-800 dark:text-red-300">
-        <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-500" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-        </svg>
-        <div>
-            <p class="font-semibold">Embedding misconfigured — upload and reprocess are disabled</p>
-            <p class="mt-1 text-red-700 dark:text-red-400">
-                <code class="bg-red-100 dark:bg-red-900/50 px-1 rounded">rag_embedding_url</code> is set but
-                <code class="bg-red-100 dark:bg-red-900/50 px-1 rounded">rag_embedding_model</code> is missing.
-                Set the model env var (e.g. <code class="bg-red-100 dark:bg-red-900/50 px-1 rounded">LMSTUDIO_EMBEDDING_MODEL</code>)
-                or remove the URL to fall back to keyword-only mode.
-            </p>
-        </div>
-    </div>
-    @endif
-
     {{-- ── Upload form ──────────────────────────────────────────────────────── --}}
-    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6 {{ !$uploadEnabled ? 'opacity-60' : '' }}">
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6">
         <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
             <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-200 uppercase tracking-wide">Upload Document</h2>
         </div>
@@ -168,29 +122,25 @@
                     <label for="rag-file" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                         File <span class="text-red-500">*</span>
                     </label>
-                    <input id="rag-file" name="file" type="file" accept=".md,.txt" required {{ !$uploadEnabled ? 'disabled' : '' }} class="file-btn block w-full text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 rounded-lg px-3 py-1.5 {{ !$uploadEnabled ? 'cursor-not-allowed' : 'cursor-pointer' }} focus-theme">
+                    <input id="rag-file" name="file" type="file" accept=".md,.txt" required class="file-btn block w-full text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 rounded-lg px-3 py-1.5 cursor-pointer focus-theme">
                     <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Accepted: .md, .txt &mdash; Max 10 MB</p>
                 </div>
                 <div>
                     <label for="rag-title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                         Display Title <span class="text-gray-400 font-normal text-xs">(optional)</span>
                     </label>
-                    <input id="rag-title" name="title" type="text" placeholder="Leave blank to use filename" value="{{ old('title') }}" {{ !$uploadEnabled ? 'disabled' : '' }} class="focus-theme block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 px-3 py-2 text-sm">
+                    <input id="rag-title" name="title" type="text" placeholder="Leave blank to use filename" value="{{ old('title') }}" class="focus-theme block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 px-3 py-2 text-sm">
                 </div>
             </div>
             <div class="flex items-center gap-3">
-                <button id="upload-btn" type="submit" class="btn-primary" {{ !$uploadEnabled ? 'disabled' : '' }}>
+                <button id="upload-btn" type="submit" class="btn-primary">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
                     </svg>
-                    @if($keywordOnlyMode) Save &amp; Chunk @else Upload &amp; Index @endif
+                    Save &amp; Chunk
                 </button>
                 <p class="text-xs text-gray-400 dark:text-gray-500">
-                    @if($keywordOnlyMode)
-                        File is chunked and saved for keyword search. Configure an embedding URL to enable semantic search.
-                    @else
-                        File is chunked and embedded immediately. Large documents may take a minute.
-                    @endif
+                    File is chunked and saved for keyword search.
                 </p>
             </div>
         </form>
@@ -220,7 +170,6 @@
                             <th class="px-6 py-3 text-left">Title</th>
                             <th class="px-6 py-3 text-left">File</th>
                             <th class="px-6 py-3 text-center">Chunking</th>
-                            <th class="px-6 py-3 text-center">Embedding</th>
                             <th class="px-6 py-3 text-left">Uploaded</th>
                             <th class="px-6 py-3 text-right">Actions</th>
                         </tr>
@@ -273,36 +222,6 @@
                                 @endif
                             </td>
 
-                            {{-- ── Embedding status ──────────────────────────── --}}
-                            <td class="px-6 py-4 text-center">
-                                @if($doc->chunk_count === 0)
-                                    <span class="text-gray-400 dark:text-gray-500" id="embed-status-{{ $doc->id }}">—</span>
-                                @elseif($doc->status === 'processing')
-                                    <span class="badge badge-processing" id="embed-status-{{ $doc->id }}">
-                                        <span class="spinner" style="width:0.65rem;height:0.65rem;border-width:1.5px"></span>
-                                        Embedding…
-                                    </span>
-                                @elseif($keywordOnlyMode)
-                                    <span class="badge badge-keyword" id="embed-status-{{ $doc->id }}">
-                                        Keyword-only
-                                    </span>
-                                @elseif($doc->vector_count === $doc->chunk_count)
-                                    <span class="badge badge-ready" id="embed-status-{{ $doc->id }}">
-                                        <svg class="w-3 h-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                                        {{ $doc->vector_count }} {{ Str::plural('vector', $doc->vector_count) }}
-                                    </span>
-                                @elseif($doc->vector_count > 0)
-                                    <span class="badge badge-partial" id="embed-status-{{ $doc->id }}">
-                                        {{ $doc->vector_count }} / {{ $doc->chunk_count }}
-                                    </span>
-                                @else
-                                    <span class="badge badge-failed" id="embed-status-{{ $doc->id }}">
-                                        <svg class="w-3 h-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                                        0 / {{ $doc->chunk_count }}
-                                    </span>
-                                @endif
-                            </td>
-
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400 whitespace-nowrap text-xs">
                                 {{ $doc->created_at->diffForHumans() }}
                             </td>
@@ -319,7 +238,7 @@
                                     @endif
                                     <form action="{{ route('ai-chatbox.rag.reprocess', $doc->id) }}" method="POST" class="reprocess-form" data-doc-id="{{ $doc->id }}" data-doc-title="{{ $doc->title }}">
                                         @csrf
-                                        <button type="submit" class="btn-reprocess" {{ !$uploadEnabled ? 'disabled title="Configure embedding model first"' : '' }}>
+                                        <button type="submit" class="btn-reprocess">
                                             <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                                                 <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/>
                                             </svg>
@@ -363,7 +282,7 @@
         if (!fileInput.files.length) return;
         uploadBtn.disabled = true;
         uploadBtn.innerHTML = '<span class="spinner"></span> Uploading…';
-        overlayTitle.textContent = 'Uploading & Indexing…';
+        overlayTitle.textContent = 'Saving & Chunking…';
         overlay.classList.add('visible');
     });
 
@@ -371,11 +290,10 @@
         form.addEventListener('submit', function (e) {
             var docId    = form.dataset.docId;
             var docTitle = form.dataset.docTitle;
-            if (!confirm('Re-chunk and re-embed "' + docTitle + '"?')) { e.preventDefault(); return; }
+            if (!confirm('Re-chunk "' + docTitle + '"?')) { e.preventDefault(); return; }
 
             var row         = document.getElementById('row-' + docId);
             var chunkBadge  = document.getElementById('chunk-status-' + docId);
-            var embedBadge  = document.getElementById('embed-status-' + docId);
             var btn         = form.querySelector('button[type="submit"]');
             var spinner     = '<span class="spinner" style="width:0.65rem;height:0.65rem;border-width:1.5px"></span>';
 
@@ -383,7 +301,6 @@
             btn.innerHTML = spinner + ' Reprocessing…';
             row.classList.add('row-processing');
             if (chunkBadge)  { chunkBadge.className  = 'badge badge-processing'; chunkBadge.innerHTML  = spinner + ' Processing'; }
-            if (embedBadge)  { embedBadge.className   = 'badge badge-processing'; embedBadge.innerHTML  = spinner + ' Embedding…'; }
             overlayTitle.textContent = 'Reprocessing "' + docTitle + '"…';
             overlay.classList.add('visible');
         });

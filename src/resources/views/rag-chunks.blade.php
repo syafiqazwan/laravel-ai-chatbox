@@ -117,7 +117,7 @@
     .bubble-ai th { background: rgba(0,0,0,0.05); font-weight: 600; }
     .dark .bubble-ai th { background: rgba(255,255,255,0.05); }
 
-    /* Embedding status badges (complement rag.blade.php) */
+    /* Document status badges (complement rag.blade.php) */
     .badge-ready      { background: #dcfce7; color: #166534; }
     .badge-pending    { background: #fef9c3; color: #854d0e; }
     .badge-processing { background: #dbeafe; color: #1e40af; }
@@ -149,13 +149,6 @@
             <p class="text-[0.65rem] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold">Chunks</p>
         </div>
         <div class="w-px h-10 bg-gray-200 dark:bg-gray-700"></div>
-        <div class="text-center">
-            <p class="text-2xl font-bold text-gray-800 dark:text-gray-100 tabular-nums">
-                {{ $chunks->filter(fn($c) => !empty($c->embedding))->count() }}
-            </p>
-            <p class="text-[0.65rem] uppercase tracking-wide text-gray-400 dark:text-gray-500 font-semibold">Vectors</p>
-        </div>
-        <div class="w-px h-10 bg-gray-200 dark:bg-gray-700"></div>
         <div>
             <span class="badge badge-{{ $document->status }} text-[0.7rem]">{{ ucfirst($document->status) }}</span>
         </div>
@@ -178,21 +171,9 @@
                 <span class="font-mono text-xs font-semibold text-gray-500 dark:text-gray-400">
                     #{{ $chunk->chunk_index + 1 }}
                 </span>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-400 dark:text-gray-500 tabular-nums">
-                        {{ number_format(mb_strlen($chunk->content)) }} chars
-                    </span>
-                    @if(!empty($chunk->embedding))
-                        <span class="badge badge-green" style="font-size:0.6rem;gap:0.25rem;">
-                            <svg class="w-2.5 h-2.5" viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/>
-                            </svg>
-                            Vector
-                        </span>
-                    @else
-                        <span class="badge badge-gray" style="font-size:0.6rem;">Keyword</span>
-                    @endif
-                </div>
+                <span class="text-xs text-gray-400 dark:text-gray-500 tabular-nums">
+                    {{ number_format(mb_strlen($chunk->content)) }} chars
+                </span>
             </div>
             {{-- Chunk content --}}
             <div class="px-4 py-3">
@@ -223,11 +204,7 @@
                 </div>
                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-1 leading-relaxed">
                     Retrieval is scoped to <strong class="font-medium text-gray-600 dark:text-gray-300">{{ $document->title }}</strong> only.
-                    @if($chunks->filter(fn($c) => !empty($c->embedding))->isNotEmpty())
-                        Vector search active.
-                    @else
-                        Keyword search only (no embeddings stored).
-                    @endif
+                    Retrieval: keyword search.
                 </p>
             </div>
 
