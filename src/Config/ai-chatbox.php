@@ -343,7 +343,7 @@ return [
 | query terms each chunk contains. No embedding service or external call is used.
 */
 
-    'rag_enabled' => env('AI_CHATBOX_RAG', false),
+    'rag_enabled' => env('AI_CHATBOX_RAG', true),
     'rag_top_k' => 10,
     'rag_chunk_size' => 500,
     'rag_chunk_overlap' => 50,
