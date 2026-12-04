@@ -14,7 +14,7 @@ class DocumentChunker
      * Sizing is measured in CHARACTERS (multibyte-aware), not bytes: slicing on
      * a byte boundary can cut a multibyte UTF-8 codepoint in half, producing an
      * invalid byte sequence that a utf8mb4 column rejects ("Incorrect string
-     * value") or that the embedding request's JSON encoder throws on. Since a
+     * value") or that JSON encoding for storage throws on. Since a
      * token is roughly 4 characters, character-based sizing is also the more
      * accurate estimate.
      *
@@ -57,8 +57,8 @@ class DocumentChunker
                 foreach ($sentences as $sentence) {
                     // Hard-wrap a single sentence longer than one chunk so no
                     // chunk exceeds the target (a delimiter-less blob otherwise
-                    // becomes one oversize chunk that can exceed the embedding
-                    // model's input limit).
+                    // becomes one oversize chunk that exceeds the target
+                    // chunk size).
                     foreach ($this->hardWrap($sentence, $chunkChars) as $piece) {
                         if (mb_strlen($current) + mb_strlen($piece) + 1 > $chunkChars && $current !== '') {
                             $chunks[] = $current;

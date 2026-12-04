@@ -177,15 +177,15 @@ class RagChunksPageTest extends TestCase
 
     public function test_chat_works_for_failed_document_that_still_has_chunks(): void
     {
-        // Embedding failed for all chunks → status='failed', but chunk_count>0.
+        // Processing failed → status='failed', but chunk_count>0.
         // Keyword retrieval should still work.
         $doc = RagDocument::create([
-            'title'             => 'Embed Failed',
+            'title'             => 'Failed Doc',
             'original_filename' => 'failed.txt',
             'file_type'         => 'txt',
             'status'            => 'failed',
             'chunk_count'       => 1,
-            'error_message'     => 'Embedding failed for all 1 chunks.',
+            'error_message'     => 'Processing failed.',
         ]);
         $this->addChunk($doc, 'Laravel supports multiple database drivers.');
 

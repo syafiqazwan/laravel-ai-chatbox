@@ -70,7 +70,7 @@ class GraphifyImport extends Command
         $keep = (bool) $this->option('keep');
 
         // Existing graphify-imported documents, keyed by original_filename. Used
-        // to skip re-embedding files whose content is unchanged (default path).
+        // to skip re-chunking files whose content is unchanged (default path).
         $existing = $keep
             ? collect()
             : RagDocument::where('original_filename', 'like', self::SOURCE_PREFIX . '%')->get()->keyBy('original_filename');
@@ -93,7 +93,7 @@ class GraphifyImport extends Command
             $hash = hash('sha256', $content);
             $current = $existing[$rel] ?? null;
 
-            // Unchanged and already indexed → keep it, skip the embedding cost.
+            // Unchanged and already indexed → keep it, skip the re-chunking cost.
             if ($current && $current->content_hash === $hash && $current->status === 'ready') {
                 $skipped++;
                 $totalChunks += (int) $current->chunk_count;

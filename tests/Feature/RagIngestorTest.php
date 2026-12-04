@@ -37,7 +37,7 @@ class RagIngestorTest extends TestCase
         $doc = $this->doc('First version.');
 
         // Seed a stale chunk from a "previous" ingest.
-        RagChunk::create(['document_id' => $doc->id, 'chunk_index' => 0, 'content' => 'STALE', 'embedding' => null]);
+        RagChunk::create(['document_id' => $doc->id, 'chunk_index' => 0, 'content' => 'STALE']);
 
         (new RagIngestor())->ingest($doc, 'Fresh content one. Fresh content two.', $this->cfg());
 

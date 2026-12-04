@@ -12,11 +12,6 @@ class RagChunk extends Model
         'document_id',
         'chunk_index',
         'content',
-        'embedding',
-    ];
-
-    protected $casts = [
-        'embedding' => 'array',
     ];
 
     public function document(): BelongsTo

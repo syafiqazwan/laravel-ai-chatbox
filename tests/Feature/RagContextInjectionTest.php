@@ -220,12 +220,12 @@ class RagContextInjectionTest extends TestCase
         config(['ai-chatbox.rag_enabled' => true]);
 
         $doc = RagDocument::create([
-            'title' => 'Embed Failed Doc',
+            'title' => 'Failed Doc',
             'original_filename' => 'failed.txt',
             'file_type' => 'txt',
             'status' => 'failed',
             'chunk_count' => 1,
-            'error_message' => 'Embedding failed for all 1 chunks.',
+            'error_message' => 'Processing failed.',
             'content' => 'Widgets ship within three business days.',
         ]);
 
