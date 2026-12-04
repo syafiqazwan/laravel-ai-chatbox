@@ -1,5 +1,5 @@
 {
-    "name": "developer-unijaya/laravel-ai-chatbox",
+    "name": "syafiqazwan/laravel-ai-chatbox",
     "description": "Drop-in AI chatbox widget for Laravel with RAG, streaming, Vue 3 frontend, and support for Ollama, OpenAI, Groq, and any OpenAI-compatible API.",
     "type": "library",
     "keywords": [
@@ -47,19 +47,19 @@
         "chat",
         "widget"
     ],
-    "homepage": "https://github.com/developer-unijaya/laravel-ai-chatbox",
+    "homepage": "https://github.com/syafiqazwan/laravel-ai-chatbox",
     "license": "MIT",
     "authors": [
         {
-            "name": "Syafiq Unijaya",
-            "email": "syafiqazwan.unijaya@gmail.com",
-            "homepage": "https://github.com/syafiq-unijaya",
+            "name": "Syafiq Azwan",
+            "email": "syafiq.azwan091@gmail.com",
+            "homepage": "https://github.com/syafiqazwan",
             "role": "Developer"
         }
     ],
     "support": {
-        "issues": "https://github.com/developer-unijaya/laravel-ai-chatbox/issues",
-        "source": "https://github.com/developer-unijaya/laravel-ai-chatbox"
+        "issues": "https://github.com/syafiqazwan/laravel-ai-chatbox/issues",
+        "source": "https://github.com/syafiqazwan/laravel-ai-chatbox"
     },
     "require": {
         "php": "^8.2",
