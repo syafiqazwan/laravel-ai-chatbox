@@ -2,6 +2,7 @@
 namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
 
 use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /**
  * Tests for the diagnostics panel rendered on the /ai-chatbox/admin dashboard.
@@ -11,6 +12,8 @@ use DeveloperUnijaya\AiChatbox\Tests\TestCase;
  */
 class AdminDiagnosticsTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -127,74 +130,19 @@ class AdminDiagnosticsTest extends TestCase
             ->assertDontSee('no such provider is defined');
     }
 
-    // ── Embedding URL diagnostic (always-on, independent of rag_enabled) ─────
+    // ── Legacy embedding config is ignored ────────────────────────────────────
 
-    public function test_embedding_url_error_shown_even_when_rag_disabled(): void
+    public function test_diagnostics_ignore_legacy_embedding_config(): void
     {
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', '');
-
+        config([
+            'ai-chatbox.rag_enabled' => true,
+            'ai-chatbox.ssrf_protection' => true,
+            'ai-chatbox.providers.testprovider.rag_embedding_url' => 'http://127.0.0.1:1234/v1/embeddings',
+        ]);
         $this->get('/ai-chatbox/admin')
             ->assertOk()
-            ->assertSee('rag_embedding_url is not set');
-    }
-
-    public function test_embedding_model_error_shown_when_url_is_set_but_model_is_missing(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://embed.example.com/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', '');
-
-        $this->get('/ai-chatbox/admin')
-            ->assertOk()
-            ->assertSee('rag_embedding_url is set but rag_embedding_model is empty');
-    }
-
-    public function test_no_embedding_model_error_when_url_is_also_missing(): void
-    {
-        // No URL → keyword-only mode → model error is irrelevant, should not appear.
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', '');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', '');
-
-        $this->get('/ai-chatbox/admin')
-            ->assertOk()
-            ->assertDontSee('rag_embedding_url is set but rag_embedding_model is empty');
-    }
-
-    public function test_keyword_only_mode_shows_info_not_error_when_url_missing(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', '');
-        $this->app['config']->set('ai-chatbox.rag_keyword_fallback', true);
-
-        $this->get('/ai-chatbox/admin')
-            ->assertOk()
-            ->assertSee('keyword-only mode');
-    }
-
-    public function test_no_embedding_error_when_url_and_model_are_set(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://embed.example.com/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', 'nomic-embed-text');
-
-        $this->get('/ai-chatbox/admin')
-            ->assertOk()
-            ->assertDontSee('rag_embedding_url is not set')
-            ->assertDontSee('rag_embedding_model is not set');
-    }
-
-    public function test_ssrf_warning_shown_for_local_embedding_url_when_ssrf_enabled(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://127.0.0.1:1234/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', 'my-model');
-        $this->app['config']->set('ai-chatbox.ssrf_protection', true);
-
-        $this->get('/ai-chatbox/admin')
-            ->assertOk()
-            ->assertSee('ssrf_protection is enabled');
+            ->assertDontSee('rag_embedding_url')
+            ->assertDontSee('embedding');
     }
 
     // ── All-pass state (3-column layout shows "No X" in each column) ──────────
@@ -215,9 +163,6 @@ class AdminDiagnosticsTest extends TestCase
         $this->app['config']->set('ai-chatbox.temperature', 0.7);
         $this->app['config']->set('ai-chatbox.timeout', 30);
         $this->app['config']->set('ai-chatbox.rag_enabled', false);
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://embed.example.com/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', 'nomic-embed-text');
-        $this->app['config']->set('ai-chatbox.rag_embedding_token', 'test-embed-token'); // suppress external-token notice
         $this->app['config']->set('ai-chatbox.memory_driver', 'session');
         $this->app['config']->set('ai-chatbox.storage', 'local');
         $this->app['config']->set('ai-chatbox.rag_admin_middleware', ['web', 'auth', 'role:admin']);

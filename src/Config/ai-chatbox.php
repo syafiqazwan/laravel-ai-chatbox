@@ -327,12 +327,9 @@ return [
 | knowledge-base documents and injects it into every AI request.
 |
 | 'rag_enabled'              — master switch (default: false)
-| 'rag_embedding_timeout'    — timeout in seconds for every embedding HTTP request (default: 10).
-|                              Applies to all providers. Env: AI_CHATBOX_EMBEDDING_TIMEOUT
 | 'rag_top_k'                — number of chunks to retrieve per query (default: 10)
 | 'rag_chunk_size'           — target chunk size in tokens (~4 chars/token, default: 500)
 | 'rag_chunk_overlap'        — overlap between chunks in tokens (default: 50)
-| 'rag_similarity_threshold' — minimum cosine similarity score 0.0–1.0 (default: 0.2)
 | 'rag_admin_middleware'     — middleware for the Knowledge Base (RAG) document-management UI.
 |                              Default: ['web', 'auth'] — requires an authenticated user.
 |                              Change to ['web'] to make it publicly accessible (not recommended).
@@ -341,27 +338,19 @@ return [
 |                              when not set, so existing deployments are unaffected. Set this to a
 |                              stricter middleware (e.g. 'role:superadmin') to give read-only
 |                              operators dashboard access without granting document upload/delete.
+|
+| RAG searches the stored chunks by keyword (SQL LIKE, case-insensitive), ranked by how many
+| query terms each chunk contains. No embedding service or external call is used.
 */
 
     'rag_enabled' => env('AI_CHATBOX_RAG', false),
-    'rag_embedding_timeout' => (int) env('AI_CHATBOX_EMBEDDING_TIMEOUT', 10),
-    // Chunks per embedding request. The /embeddings API accepts an array of
-    // inputs, so batching cuts ingestion from one HTTP call per chunk to one
-    // per batch. Any chunk a batch can't embed falls back to a single call, so
-    // endpoints that don't support array input still work. Set to 1 to disable.
-    'rag_embedding_batch_size' => (int) env('AI_CHATBOX_EMBEDDING_BATCH_SIZE', 32),
     'rag_top_k' => 10,
     'rag_chunk_size' => 500,
     'rag_chunk_overlap' => 50,
-    'rag_similarity_threshold' => 0.2,
-    // When true (default), RAG falls back to a simple keyword search when the
-    // embedding service is unavailable or rag_embedding_url is not configured.
-    // Set to false to return no context instead of the keyword fallback.
-    'rag_keyword_fallback' => env('AI_CHATBOX_RAG_KEYWORD_FALLBACK', true),
 
 /*
 |--------------------------------------------------------------------------
-| RAG Keyword Fallback — Stop Words
+| RAG Keyword Search — Stop Words
 |--------------------------------------------------------------------------
 | Words stripped from the user's query before keyword search so that
 | common interrogative and function words (e.g. "what", "how", "the")
@@ -399,7 +388,7 @@ return [
     'admin_middleware' => null, // null = inherit rag_admin_middleware
 
     // Rate limit for the RAG routes (upload, reprocess, and the test-chat endpoint,
-    // which each hit the live AI/embedding provider). Applied on top of the
+    // which each hit the live AI provider). Applied on top of the
     // rag_admin_middleware above. Tune down for shared/multi-user deployments.
     'rag_rate_limit' => (int) env('AI_CHATBOX_RAG_RATE_LIMIT', 30),
     'rag_rate_window' => (int) env('AI_CHATBOX_RAG_RATE_WINDOW', 1),
@@ -432,8 +421,8 @@ return [
 | RAG No-Context Prompt (grounding guard)
 |--------------------------------------------------------------------------
 | Injected when RAG is enabled but NO knowledge-base chunk is relevant to
-| the user's question — nothing cleared rag_similarity_threshold, there are
-| no indexed documents, or the embedding/retrieval call failed.
+| the user's question — nothing matched the user's keywords, or there are
+| no indexed documents.
 |
 | Without this guard the model receives no grounding instruction at all on
 | unmatched questions, so it answers freely from its training data. That is
@@ -487,9 +476,8 @@ return [
 | RAG Processing Time Limit
 |--------------------------------------------------------------------------
 | Maximum seconds PHP is allowed to spend on a single document upload
-| (chunking + embedding all chunks). Embedding each chunk makes one HTTP
-| call to the embedding API, so large documents on slow local models can
-| easily exceed PHP's default 30-second limit.
+| (chunking and storing all chunks). Large documents can exceed PHP's
+| default 30-second limit.
 |
 | 300 = 5 minutes (the default — a safe upper bound so one slow upload can't
 |       pin a PHP-FPM worker indefinitely)
@@ -503,8 +491,7 @@ return [
     'rag_processing_timeout' => (int) env('AI_CHATBOX_RAG_PROCESSING_TIMEOUT', 300),
 
     // Hard cap on the number of chunks stored per document. A huge upload at a
-    // small chunk size can otherwise produce tens of thousands of chunks (and
-    // embedding HTTP calls), exhausting workers. Chunks beyond this are dropped
+    // small chunk size can otherwise produce tens of thousands of chunks, exhausting workers. Chunks beyond this are dropped
     // with a warning. 0 = no cap.
     'rag_max_chunks_per_document' => (int) env('AI_CHATBOX_RAG_MAX_CHUNKS', 5000),
 
@@ -571,24 +558,18 @@ return [
             'api_url' => env('LMSTUDIO_URL', 'http://127.0.0.1:1234/v1/chat/completions'),
             'api_token' => env('LMSTUDIO_TOKEN', 'lmstudio'),
             'api_model' => env('LMSTUDIO_MODEL', 'phi-3.5-mini-instruct'),
-            'rag_embedding_url' => env('LMSTUDIO_EMBEDDING_URL', 'http://127.0.0.1:1234/v1/embeddings'),
-            'rag_embedding_model' => env('LMSTUDIO_EMBEDDING_MODEL', 'text-embedding-nomic-embed-text-v1.5'),
         ],
 
         'ollama' => [
             'api_url' => env('OLLAMA_URL', 'http://localhost:11434/v1/chat/completions'),
             'api_token' => env('OLLAMA_TOKEN', 'your-ollama-token'),
             'api_model' => env('OLLAMA_MODEL', 'gpt-oss:120b'),
-            'rag_embedding_url' => env('OLLAMA_EMBEDDING_URL', ''),
-            'rag_embedding_model' => env('OLLAMA_EMBEDDING_MODEL', ''),
         ],
 
         'openai' => [
             'api_url' => env('OPENAI_URL', ''),
             'api_token' => env('OPENAI_API_KEY', ''),
             'api_model' => env('OPENAI_MODEL', ''),
-            'rag_embedding_url' => env('OPENAI_EMBEDDING_URL', ''),
-            'rag_embedding_model' => env('OPENAI_EMBEDDING_MODEL', ''),
         ],
 
         'anthropic' => [
@@ -597,21 +578,12 @@ return [
             'api_token' => env('ANTH_API_KEY', ''),
             'api_model' => env('ANTH_MODEL', 'claude-sonnet-4-6'),
             'anthropic_version' => env('ANTH_VERSION', '2023-06-01'),
-            // Anthropic does not offer a public embedding API.
-            // Point rag_embedding_url at an OpenAI-compatible embedding service
-            // (e.g. OpenAI, LM Studio, or Ollama /v1/embeddings) and supply its
-            // own token via rag_embedding_token when it differs from api_token.
-            'rag_embedding_url' => env('ANTH_EMBEDDING_URL', ''),
-            'rag_embedding_model' => env('ANTH_EMBEDDING_MODEL', ''),
-            'rag_embedding_token' => env('ANTH_EMBEDDING_TOKEN', ''),
         ],
 
         'gemini' => [
             'api_url' => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
             'api_token' => env('GEMINI_API_KEY', ''),
             'api_model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
-            'rag_embedding_url' => env('GEMINI_EMBEDDING_URL', 'https://generativelanguage.googleapis.com/v1beta/openai/embeddings'),
-            'rag_embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001'),
         ],
     ],
 

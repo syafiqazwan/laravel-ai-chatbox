@@ -35,13 +35,6 @@
         <a href="{{ $ragUrl }}" class="stat-card bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm block hover:shadow-md hover:brightness-[0.97] dark:hover:brightness-110 transition-all" title="Open Knowledge Base">
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Chunks</p>
             <p class="text-2xl font-bold">{{ $ragStats['total_chunks'] }}</p>
-            <p class="text-xs mt-1">
-                @if($ragStats['null_chunks'] > 0)
-                    <span class="text-red-600 dark:text-red-400">{{ $ragStats['null_chunks'] }} missing embeddings</span>
-                @else
-                    <span class="text-green-600 dark:text-green-400">all embedded</span>
-                @endif
-            </p>
         </a>
         @else
         <div class="stat-card bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm col-span-2">
@@ -243,8 +236,6 @@
                                 <span class="line-clamp-2 text-gray-600 dark:text-gray-400">{{ $val }}</span>
                             @elseif($key === 'active_provider')
                                 <span class="badge badge-green">{{ $val ?: 'default' }}</span>
-                            @elseif($key === 'rag_embedding_url')
-                                <span class="break-all">{{ $val ?: '—' }}</span>
                             @elseif($key === 'toggle_icon')
                                 @php $resolvedIcon = preg_match('#^https?://#i', $val) ? $val : asset($val); @endphp
                                 <span class="flex items-center gap-2 flex-wrap">
@@ -577,52 +568,27 @@
                 </div>
             </div>
 
-            {{-- RAG embedding status + KB size --}}
+            {{-- Knowledge Base size --}}
             @if($ragEnabled)
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700">
-                    <span class="section-heading">Embedding &amp; Knowledge Base</span>
+                    <span class="section-heading">Knowledge Base</span>
                 </div>
                 <div class="px-5 py-4 space-y-3 text-sm">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-gray-500 dark:text-gray-400">URL</span>
-                        <span class="config-val text-xs text-right break-all text-gray-700 dark:text-gray-300">
-                            {{ $configGroups['RAG']['rag_embedding_url'] ?: '—' }}
-                        </span>
-                    </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-gray-500 dark:text-gray-400">Model</span>
-                        <span class="config-val text-xs text-gray-700 dark:text-gray-300">
-                            {{ $configGroups['RAG']['rag_embedding_model'] ?: '—' }}
-                        </span>
-                    </div>
                     @if($ragStats)
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-gray-500 dark:text-gray-400">Coverage</span>
-                        @php
-                            $total    = $ragStats['total_chunks'];
-                            $embedded = $ragStats['embedded_chunks'];
-                            $pct      = $total > 0 ? round($embedded / $total * 100) : 0;
-                        @endphp
-                        <span class="badge {{ $pct === 100 ? 'badge-green' : ($pct === 0 ? 'badge-red' : 'badge-yellow') }}">
-                            {{ $pct }}% ({{ $embedded }}/{{ $total }})
-                        </span>
+                        <span class="text-gray-500 dark:text-gray-400">Documents</span>
+                        <span class="text-xs font-mono text-gray-700 dark:text-gray-300">{{ $ragStats['documents'] }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-gray-500 dark:text-gray-400">Chunks</span>
+                        <span class="text-xs font-mono text-gray-700 dark:text-gray-300">{{ $ragStats['total_chunks'] }}</span>
                     </div>
                     @endif
                     @if($kbSize)
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-gray-500 dark:text-gray-400">Content Size</span>
                         <span class="text-xs font-mono text-gray-700 dark:text-gray-300">{{ $kbSize['formatted'] }}</span>
-                    </div>
-                    @endif
-                    @if($ragStats && $ragStats['documents'] > 0)
-                    {{-- Embedding coverage bar --}}
-                    <div>
-                        <div class="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-1.5 mt-1">
-                            <div class="h-1.5 rounded-full {{ $pct === 100 ? '' : ($pct === 0 ? 'bg-red-400' : 'bg-amber-400') }}"
-                                 style="{{ $pct > 0 ? 'width:' . $pct . '%;background:var(--theme)' : 'width:100%' }}"></div>
-                        </div>
-                        <p class="text-[0.65rem] text-gray-400 mt-1">{{ $pct }}% embedded</p>
                     </div>
                     @endif
                 </div>

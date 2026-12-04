@@ -47,7 +47,7 @@ class AdminController extends Controller
             'ragStats' => $ragStats,
             'memoryStats' => $this->collectMemoryStats(),
             'configGroups' => $this->buildConfigGroups($cfg),
-            'namedProviders' => $cfg['providers'] ?? [],
+            'namedProviders' => $this->withoutLegacyEmbeddingKeys($cfg['providers'] ?? []),
             'env' => $this->collectEnv(),
             'diagnostics' => $this->buildDiagnostics($cfg, $ragStats, $ragEnabled),
             'diagCheckedAt' => now()->format('H:i:s'),
@@ -173,9 +173,21 @@ class AdminController extends Controller
             'documents_failed' => RagDocument::where('status', 'failed')->count(),
             'documents_processing' => RagDocument::where('status', 'processing')->count(),
             'total_chunks' => RagChunk::count(),
-            'embedded_chunks' => RagChunk::whereNotNull('embedding')->count(),
-            'null_chunks' => RagChunk::whereNull('embedding')->count(),
         ];
+    }
+
+    /**
+     * Drop leftover `rag_embedding_*` keys (from published configs predating the
+     * keyword-only RAG) so they are neither displayed nor leaked in the dashboard.
+     */
+    private function withoutLegacyEmbeddingKeys(array $providers): array
+    {
+        return array_map(
+            static fn ($provider) => is_array($provider)
+                ? array_filter($provider, static fn ($key) => !str_starts_with((string) $key, 'rag_embedding_'), ARRAY_FILTER_USE_KEY)
+                : $provider,
+            $providers
+        );
     }
 
     private function collectMemoryStats(): ?array
@@ -238,9 +250,6 @@ class AdminController extends Controller
                 'api_model' => $cfg['api_model'] ?? null,
                 'anthropic_version' => $cfg['anthropic_version'] ?? null,
                 'timeout' => $cfg['timeout'] ?? null,
-                'rag_embedding_url' => $cfg['rag_embedding_url'] ?? null,
-                'rag_embedding_model' => $cfg['rag_embedding_model'] ?? null,
-                'rag_embedding_token' => $cfg['rag_embedding_token'] ?? null,
             ],
             'Response' => [
                 'language' => $cfg['language'] ?? null,
@@ -280,13 +289,9 @@ class AdminController extends Controller
             ],
             'RAG' => [
                 'rag_enabled' => $cfg['rag_enabled'] ?? null,
-                'rag_keyword_fallback' => $cfg['rag_keyword_fallback'] ?? null,
-                'rag_embedding_url' => $cfg['rag_embedding_url'] ?? null,
-                'rag_embedding_model' => $cfg['rag_embedding_model'] ?? null,
                 'rag_top_k' => $cfg['rag_top_k'] ?? null,
                 'rag_chunk_size' => $cfg['rag_chunk_size'] ?? null,
                 'rag_chunk_overlap' => $cfg['rag_chunk_overlap'] ?? null,
-                'rag_similarity_threshold' => $cfg['rag_similarity_threshold'] ?? null,
                 'rag_processing_timeout' => $cfg['rag_processing_timeout'] ?? null,
                 'rag_admin_middleware' => $cfg['rag_admin_middleware'] ?? null,
                 'rag_context_prompt' => $cfg['rag_context_prompt'] ?? null,
@@ -295,7 +300,7 @@ class AdminController extends Controller
 
         // Mask secret-looking values so tokens/keys never reach the rendered
         // view — the previous per-key Blade check only covered `api_token`,
-        // leaving `rag_embedding_token` (and any future secret key) in cleartext.
+        // leaving any other secret key in cleartext.
         foreach ($groups as $groupName => $keys) {
             foreach ($keys as $key => $val) {
                 if (is_string($val) && $val !== '' && $this->isSecretConfigKey($key)) {
@@ -621,48 +626,6 @@ class AdminController extends Controller
 
     private function checkRag(array &$diagnostics, array $cfg, ?array $ragStats, bool $ragEnabled): void
     {
-        $embeddingUrl = $cfg['rag_embedding_url'] ?? '';
-        $keywordFallback = (bool) ($cfg['rag_keyword_fallback'] ?? config('ai-chatbox.rag_keyword_fallback', true));
-
-        if (empty($embeddingUrl)) {
-            if ($keywordFallback) {
-                $diagnostics[] = ['level' => 'info', 'group' => 'RAG', 'message' =>
-                    'rag_embedding_url is not set — running in keyword-only mode. Documents are stored and searched by keyword. '
-                    . 'Set a provider-specific embedding URL (e.g. LMSTUDIO_EMBEDDING_URL) to enable semantic vector search.'];
-            } else {
-                $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                    'rag_embedding_url is not set and rag_keyword_fallback is disabled. RAG will return no context on every request. '
-                    . 'Either set an embedding URL or enable AI_CHATBOX_RAG_KEYWORD_FALLBACK=true.'];
-            }
-        } else {
-            $embHost = parse_url($embeddingUrl, PHP_URL_HOST);
-            if ($this->isLocalHost((string) $embHost) && ($cfg['ssrf_protection'] ?? true)) {
-                $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                    "rag_embedding_url points to a local address ({$embHost}) but ssrf_protection is enabled — embedding requests will be blocked. Set AI_CHATBOX_SSRF_PROTECTION=false for local embedding services."];
-            }
-
-            // Embedding model is only required when an embedding URL is configured.
-            if (empty($cfg['rag_embedding_model'])) {
-                $diagnostics[] = ['level' => 'error', 'group' => 'RAG', 'message' =>
-                    'rag_embedding_url is set but rag_embedding_model is empty. Document upload and reprocessing will fail. '
-                    . 'Set the provider-specific model env var (e.g. LMSTUDIO_EMBEDDING_MODEL, OPENAI_EMBEDDING_MODEL).'];
-            }
-
-            $embeddingToken = $cfg['rag_embedding_token'] ?? '';
-            if (empty($embeddingToken) && !$this->isLocalHost((string) $embHost)) {
-                $diagnostics[] = ['level' => 'info', 'group' => 'RAG', 'message' =>
-                    "rag_embedding_url points to an external service ({$embHost}) but rag_embedding_token is not set. "
-                    . 'If the service requires authentication, set the provider-specific token env var (e.g. ANTH_EMBEDDING_TOKEN, OPENAI_EMBEDDING_TOKEN).'];
-            }
-        }
-
-        $embTimeout = (int) ($cfg['rag_embedding_timeout'] ?? 10);
-        if ($embTimeout === 0) {
-            $diagnostics[] = ['level' => 'info', 'group' => 'RAG', 'message' =>
-                'rag_embedding_timeout is 0 — embedding requests have no timeout. A slow or unresponsive embedding service will stall document uploads indefinitely. '
-                . 'Set a positive value (e.g. AI_CHATBOX_EMBEDDING_TIMEOUT=30) for production use.'];
-        }
-
         if (!$ragEnabled) {
             return;
         }
@@ -676,18 +639,9 @@ class AdminController extends Controller
                 'Table ai_chatbox_rag_chunks is missing. Run: php artisan migrate'];
         }
 
-        $threshold = (float) ($cfg['rag_similarity_threshold'] ?? 0.2);
         $chunkSize = (int) ($cfg['rag_chunk_size'] ?? 500);
         $chunkOverlap = (int) ($cfg['rag_chunk_overlap'] ?? 50);
         $topK = (int) ($cfg['rag_top_k'] ?? 10);
-
-        if ($threshold <= 0) {
-            $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                'rag_similarity_threshold is 0 — all chunks are returned regardless of relevance. Recommended: 0.2–0.85.'];
-        } elseif ($threshold > 0.95) {
-            $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                "rag_similarity_threshold is very high ({$threshold}). Most chunks will be filtered out, even relevant ones. Recommended: 0.2–0.85."];
-        }
 
         if ($topK === 0) {
             $diagnostics[] = ['level' => 'error', 'group' => 'RAG', 'message' =>
@@ -712,22 +666,6 @@ class AdminController extends Controller
                 'RAG is enabled but no documents have been uploaded yet. Upload documents in the Knowledge Base to give the AI context.'];
         }
 
-        if (isset($ragStats['null_chunks']) && $ragStats['null_chunks'] > 0) {
-            $pct = $ragStats['total_chunks'] > 0
-            ? round($ragStats['null_chunks'] / $ragStats['total_chunks'] * 100)
-            : 0;
-
-            if ($keywordFallback) {
-                $diagnostics[] = ['level' => 'info', 'group' => 'RAG', 'message' =>
-                    "{$ragStats['null_chunks']} chunk(s) ({$pct}%) have no stored embedding — keyword search is used as fallback for these chunks. "
-                    . 'To enable vector similarity search, set an embedding URL and reprocess the affected documents.'];
-            } else {
-                $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                    "{$ragStats['null_chunks']} chunk(s) ({$pct}%) have no stored embedding and rag_keyword_fallback is disabled — the AI cannot see that content. "
-                    . 'Check your embedding URL and reprocess affected documents, or enable AI_CHATBOX_RAG_KEYWORD_FALLBACK=true.'];
-            }
-        }
-
         if (isset($ragStats['documents_failed']) && $ragStats['documents_failed'] > 0) {
             $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
                 "{$ragStats['documents_failed']} document(s) are in a failed state. Open the Knowledge Base and reprocess them."];
@@ -747,7 +685,7 @@ class AdminController extends Controller
         $ragTimeout = (int) ($cfg['rag_processing_timeout'] ?? 0);
         if ($ragTimeout > 0 && $ragTimeout < 15) {
             $diagnostics[] = ['level' => 'warning', 'group' => 'RAG', 'message' =>
-                "rag_processing_timeout is {$ragTimeout}s — too low for document processing. Large files will time out during chunking and embedding. Set to 0 for no limit, or at least 60s."];
+                "rag_processing_timeout is {$ragTimeout}s — too low for document processing. Large files will time out during chunking. Set to 0 for no limit, or at least 60s."];
         }
     }
 

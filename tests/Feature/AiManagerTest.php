@@ -136,46 +136,6 @@ class AiManagerTest extends TestCase
         $this->assertSame(0.42, $config['temperature']);                  // inherited
     }
 
-    // ── resolveConfig — per-provider RAG embedding ────────────────────────────
-
-    public function test_resolve_config_named_provider_overrides_rag_embedding_url(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://global.example.com/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.providers', [
-            'lmstudio' => [
-                'api_url' => 'http://lmstudio.example.com/v1/chat/completions',
-                'api_token' => 'lm-token',
-                'api_model' => 'lm-model',
-                'rag_embedding_url' => 'http://lmstudio.example.com/v1/embeddings',
-                'rag_embedding_model' => 'lm-embed-model',
-            ],
-        ]);
-
-        $config = $this->app->make(AiManager::class)->resolveConfig('lmstudio');
-
-        $this->assertSame('http://lmstudio.example.com/v1/embeddings', $config['rag_embedding_url']);
-        $this->assertSame('lm-embed-model', $config['rag_embedding_model']);
-    }
-
-    public function test_resolve_config_named_provider_inherits_global_rag_embedding_url_when_absent(): void
-    {
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', 'http://global.example.com/v1/embeddings');
-        $this->app['config']->set('ai-chatbox.rag_embedding_model', 'global-embed');
-        $this->app['config']->set('ai-chatbox.providers', [
-            'myprovider' => [
-                'api_url' => 'http://myprovider.example.com/v1/chat',
-                'api_token' => 'my-token',
-                'api_model' => 'my-model',
-                // no rag_embedding_url or rag_embedding_model
-            ],
-        ]);
-
-        $config = $this->app->make(AiManager::class)->resolveConfig('myprovider');
-
-        $this->assertSame('http://global.example.com/v1/embeddings', $config['rag_embedding_url']);
-        $this->assertSame('global-embed', $config['rag_embedding_model']);
-    }
-
     // ── resolveEngine ─────────────────────────────────────────────────────────
 
     public function test_resolve_engine_returns_anthropic_engine_for_anthropic_url(): void
@@ -232,8 +192,6 @@ class AiManagerTest extends TestCase
         $this->assertArrayNotHasKey('engine', $gemini, 'gemini must not opt into a native engine');
         $this->assertSame('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', $gemini['api_url']);
         $this->assertSame('gemini-2.5-flash', $gemini['api_model']);
-        $this->assertSame('https://generativelanguage.googleapis.com/v1beta/openai/embeddings', $gemini['rag_embedding_url']);
-        $this->assertSame('gemini-embedding-001', $gemini['rag_embedding_model']);
     }
 
     public function test_shipped_gemini_provider_resolves_to_openai_compatible_engine(): void
@@ -248,7 +206,19 @@ class AiManagerTest extends TestCase
         $this->assertInstanceOf(OpenAiCompatibleEngine::class, $engine);
         $this->assertNotInstanceOf(AnthropicEngine::class, $engine);
         $this->assertSame('gemini-2.5-flash', $config['api_model']);
-        $this->assertSame('gemini-embedding-001', $config['rag_embedding_model']);
+    }
+
+    public function test_shipped_config_has_no_embedding_settings(): void
+    {
+        $shipped = require __DIR__ . '/../../src/Config/ai-chatbox.php';
+        foreach (['rag_similarity_threshold', 'rag_keyword_fallback', 'rag_embedding_timeout', 'rag_embedding_batch_size'] as $key) {
+            $this->assertArrayNotHasKey($key, $shipped);
+        }
+        foreach ($shipped['providers'] as $name => $provider) {
+            foreach (['rag_embedding_url', 'rag_embedding_model', 'rag_embedding_token'] as $key) {
+                $this->assertArrayNotHasKey($key, $provider, "providers.{$name}.{$key}");
+            }
+        }
     }
 
     // ── __call delegation ─────────────────────────────────────────────────────

@@ -180,7 +180,7 @@ class AiChatboxServiceProvider extends ServiceProvider
         );
 
         // Throttle the RAG endpoints — upload, reprocess, and test-chat each call the
-        // live AI/embedding provider, so they need a rate cap independent of the widget.
+        // live AI provider, so they need a rate cap independent of the widget.
         $limit = (int) config('ai-chatbox.rag_rate_limit', 30);
         $window = (int) config('ai-chatbox.rag_rate_window', 1);
         $middleware = array_merge($middleware, ["throttle:{$limit},{$window}"]);
