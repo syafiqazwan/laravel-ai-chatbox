@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * Tests for the ai-chatbox:graphify Artisan command.

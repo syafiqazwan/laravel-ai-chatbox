@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\TestCase;
-use DeveloperUnijaya\AiChatbox\Engine\OpenAiCompatibleEngine;
+use SyafiqAzwan\AiChatbox\Engine\OpenAiCompatibleEngine;
 
 class ErrorClassificationTest extends TestCase
 {

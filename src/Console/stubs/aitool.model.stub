@@ -2,7 +2,7 @@
 
 namespace {{ namespace }};
 
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
 use Illuminate\Http\Request;
 
 class {{ class }} implements ToolInterface

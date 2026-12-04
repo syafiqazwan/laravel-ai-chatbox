@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Memory;
+namespace SyafiqAzwan\AiChatbox\Memory;
 
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
 
 /**
  * Stores conversation history in the PHP session.

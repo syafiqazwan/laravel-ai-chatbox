@@ -1,9 +1,9 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration\Tools;
+namespace SyafiqAzwan\AiChatbox\Orchestration\Tools;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
-use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Services\RagRetriever;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 

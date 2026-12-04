@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Services\RagRetriever;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class RagRetrieverTest extends TestCase

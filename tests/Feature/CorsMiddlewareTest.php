@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use GuzzleHttp\Psr7\Response;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class CorsMiddlewareTest extends TestCase
 {

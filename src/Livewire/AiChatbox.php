@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Livewire;
+namespace SyafiqAzwan\AiChatbox\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Component;

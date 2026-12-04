@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox;
+namespace SyafiqAzwan\AiChatbox;
 
-use DeveloperUnijaya\AiChatbox\Engine\AiProvider;
-use DeveloperUnijaya\AiChatbox\Engine\AnthropicEngine;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Engine\AiProvider;
+use SyafiqAzwan\AiChatbox\Engine\AnthropicEngine;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
 
 /**
  * Resolves named AI providers from config and returns an AiProvider instance.
@@ -20,8 +20,8 @@ use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
  * Calling methods directly on the facade (e.g. AI::chat(...)) is delegated
  * to the 'default' provider via __call().
  *
- * @see \DeveloperUnijaya\AiChatbox\AI
- * @see \DeveloperUnijaya\AiChatbox\Engine\AiProvider
+ * @see \SyafiqAzwan\AiChatbox\AI
+ * @see \SyafiqAzwan\AiChatbox\Engine\AiProvider
  */
 class AiManager
 {

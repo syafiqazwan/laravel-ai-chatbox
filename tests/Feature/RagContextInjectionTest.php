@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * Verifies the grounding behaviour of PromptBuilder's RAG injection:

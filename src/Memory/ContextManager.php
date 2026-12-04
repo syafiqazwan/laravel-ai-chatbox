@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Memory;
+namespace SyafiqAzwan\AiChatbox\Memory;
 
 /**
  * Trims conversation history to fit within both message-count and token-count

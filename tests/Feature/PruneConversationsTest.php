@@ -1,14 +1,14 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use DeveloperUnijaya\AiChatbox\Memory\DatabaseConversationRepository;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Conversation;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Memory\DatabaseConversationRepository;
+use SyafiqAzwan\AiChatbox\Memory\Models\Conversation;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * Tests for the ai-chatbox:prune-conversations Artisan command.

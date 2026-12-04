@@ -1,6 +1,6 @@
 <?php
 
-use DeveloperUnijaya\AiChatbox\Http\Controllers\RagController;
+use SyafiqAzwan\AiChatbox\Http\Controllers\RagController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [RagController::class, 'index'])->name('ai-chatbox.rag.index');

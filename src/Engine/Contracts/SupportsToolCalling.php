@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine\Contracts;
+namespace SyafiqAzwan\AiChatbox\Engine\Contracts;
 
-use DeveloperUnijaya\AiChatbox\Engine\EngineResult;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\EngineResult;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
 
 /**
  * Optional, additive capability: tool (function) calling.

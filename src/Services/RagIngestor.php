@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Services;
+namespace SyafiqAzwan\AiChatbox\Services;
 
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

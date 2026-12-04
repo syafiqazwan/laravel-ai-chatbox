@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Services;
+namespace SyafiqAzwan\AiChatbox\Services;
 
 class DocumentChunker
 {

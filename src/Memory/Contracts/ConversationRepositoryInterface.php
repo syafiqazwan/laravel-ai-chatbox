@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Memory\Contracts;
+namespace SyafiqAzwan\AiChatbox\Memory\Contracts;
 
 interface ConversationRepositoryInterface
 {

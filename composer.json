@@ -68,12 +68,12 @@
     },
     "autoload": {
         "psr-4": {
-            "DeveloperUnijaya\\AiChatbox\\": "src/"
+            "SyafiqAzwan\\AiChatbox\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "DeveloperUnijaya\\AiChatbox\\Tests\\": "tests/"
+            "SyafiqAzwan\\AiChatbox\\Tests\\": "tests/"
         }
     },
     "require-dev": {
@@ -86,10 +86,10 @@
     "extra": {
         "laravel": {
             "providers": [
-                "DeveloperUnijaya\\AiChatbox\\AiChatboxServiceProvider"
+                "SyafiqAzwan\\AiChatbox\\AiChatboxServiceProvider"
             ],
             "aliases": {
-                "AI": "DeveloperUnijaya\\AiChatbox\\AI"
+                "AI": "SyafiqAzwan\\AiChatbox\\AI"
             }
         }
     },

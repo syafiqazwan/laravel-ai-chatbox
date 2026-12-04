@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
-use DeveloperUnijaya\AiChatbox\Engine\AnthropicEngine;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Engine\AnthropicEngine;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class AnthropicEngineTest extends TestCase
 {
@@ -78,7 +78,7 @@ class AnthropicEngineTest extends TestCase
 
         $engine = new AnthropicEngine();
 
-        $this->expectException(\DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException::class);
+        $this->expectException(\SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException::class);
         $engine->complete([['role' => 'user', 'content' => 'Hi']], $this->baseOptions);
     }
 

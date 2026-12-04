@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use DeveloperUnijaya\AiChatbox\Services\DocumentChunker;
+use SyafiqAzwan\AiChatbox\Services\DocumentChunker;
 
 class DocumentChunkerTest extends TestCase
 {

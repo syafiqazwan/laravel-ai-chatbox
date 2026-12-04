@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration;
+namespace SyafiqAzwan\AiChatbox\Orchestration;
 
 /**
  * The outcome of Orchestrator::run(): the final assistant reply plus the ordered

@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
 
 class PromptBuilderTest extends TestCase
 {

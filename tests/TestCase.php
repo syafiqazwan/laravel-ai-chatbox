@@ -1,12 +1,12 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests;
+namespace SyafiqAzwan\AiChatbox\Tests;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Handler\MockHandler;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Orchestra\Testbench\TestCase as Orchestra;
-use DeveloperUnijaya\AiChatbox\AiChatboxServiceProvider;
+use SyafiqAzwan\AiChatbox\AiChatboxServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -64,8 +64,8 @@ abstract class TestCase extends Orchestra
 
         // Re-bind the repository now that the config key has changed
         $this->app->bind(
-            \DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface::class,
-            \DeveloperUnijaya\AiChatbox\Memory\DatabaseConversationRepository::class
+            \SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface::class,
+            \SyafiqAzwan\AiChatbox\Memory\DatabaseConversationRepository::class
         );
 
         $this->artisan('migrate');

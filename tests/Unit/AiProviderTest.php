@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use DeveloperUnijaya\AiChatbox\Engine\AiProvider;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Engine\AiProvider;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
 
 class AiProviderTest extends TestCase
 {

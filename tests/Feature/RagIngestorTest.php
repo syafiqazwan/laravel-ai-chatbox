@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Services\RagIngestor;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Services\RagIngestor;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class RagIngestorTest extends TestCase
 {

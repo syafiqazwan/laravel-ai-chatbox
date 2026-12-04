@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration;
+namespace SyafiqAzwan\AiChatbox\Orchestration;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\SupportsToolCalling;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
-use DeveloperUnijaya\AiChatbox\Orchestration\Exceptions\OrchestrationException;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\SupportsToolCalling;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Orchestration\Exceptions\OrchestrationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -36,7 +36,7 @@ class Orchestrator
      * @param  array<string, mixed>  $cfg  Resolved package config for the active provider.
      * @param  Request|null  $request  Current HTTP request (for tool authorization).
      *
-     * @throws \DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException
+     * @throws \SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException
      * @throws OrchestrationException
      */
     public function run(string $userMessage, array $history, array $cfg, ?Request $request = null): OrchestratorResult

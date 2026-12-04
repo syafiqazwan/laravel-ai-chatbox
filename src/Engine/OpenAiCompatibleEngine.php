@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine;
+namespace SyafiqAzwan\AiChatbox\Engine;
 
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\SupportsToolCalling;
-use DeveloperUnijaya\AiChatbox\Engine\EngineResult;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\SupportsToolCalling;
+use SyafiqAzwan\AiChatbox\Engine\EngineResult;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;

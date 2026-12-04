@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Http\Controllers;
+namespace SyafiqAzwan\AiChatbox\Http\Controllers;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Conversation;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Message;
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Memory\Models\Conversation;
+use SyafiqAzwan\AiChatbox\Memory\Models\Message;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -850,7 +850,7 @@ class AdminController extends Controller
         $version = 'dev';
         try {
             if (class_exists(\Composer\InstalledVersions::class)) {
-                $v = \Composer\InstalledVersions::getVersion('developer-unijaya/laravel-ai-chatbox');
+                $v = \Composer\InstalledVersions::getVersion('syafiqazwan/laravel-ai-chatbox');
                 if ($v) {
                     $version = ltrim($v, 'v');
                 }

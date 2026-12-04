@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Http\Middleware;
+namespace SyafiqAzwan\AiChatbox\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;

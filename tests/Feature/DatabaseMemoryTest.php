@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use DeveloperUnijaya\AiChatbox\Memory\DatabaseConversationRepository;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Conversation;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Memory\DatabaseConversationRepository;
+use SyafiqAzwan\AiChatbox\Memory\Models\Conversation;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * Tests the database memory driver end-to-end:

@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
-use DeveloperUnijaya\AiChatbox\Engine\OpenAiCompatibleEngine;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Engine\OpenAiCompatibleEngine;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * Exercises the OpenAI-compatible branch of the shared streaming reader

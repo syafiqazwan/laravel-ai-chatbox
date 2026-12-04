@@ -1,14 +1,14 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Http\Controllers;
+namespace SyafiqAzwan\AiChatbox\Http\Controllers;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
-use DeveloperUnijaya\AiChatbox\Engine\HealthChecker;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
-use DeveloperUnijaya\AiChatbox\Memory\ContextManager;
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
-use DeveloperUnijaya\AiChatbox\Orchestration\Exceptions\OrchestrationException;
-use DeveloperUnijaya\AiChatbox\Orchestration\Orchestrator;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\HealthChecker;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Memory\ContextManager;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Exceptions\OrchestrationException;
+use SyafiqAzwan\AiChatbox\Orchestration\Orchestrator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;

@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine\Exceptions;
+namespace SyafiqAzwan\AiChatbox\Engine\Exceptions;
 
 class AiEngineException extends \RuntimeException
 {

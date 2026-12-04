@@ -1,9 +1,9 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Console\Commands;
+namespace SyafiqAzwan\AiChatbox\Console\Commands;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Services\RagIngestor;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Services\RagIngestor;
 use Illuminate\Console\Command;
 use Symfony\Component\Finder\Finder;
 use Throwable;

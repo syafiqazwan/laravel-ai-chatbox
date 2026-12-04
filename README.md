@@ -1,12 +1,12 @@
 # laravel-ai-chatbox
 
-[![Tests](https://github.com/developer-unijaya/laravel-ai-chatbox/actions/workflows/tests.yml/badge.svg)](https://github.com/developer-unijaya/laravel-ai-chatbox/actions/workflows/tests.yml)
-[![Latest Version](https://img.shields.io/packagist/v/developer-unijaya/laravel-ai-chatbox.svg?label=packagist)](https://packagist.org/packages/developer-unijaya/laravel-ai-chatbox)
-[![Total Downloads](https://img.shields.io/packagist/dt/developer-unijaya/laravel-ai-chatbox.svg)](https://packagist.org/packages/developer-unijaya/laravel-ai-chatbox)
-[![PHP](https://img.shields.io/packagist/php-v/developer-unijaya/laravel-ai-chatbox.svg)](https://packagist.org/packages/developer-unijaya/laravel-ai-chatbox)
+[![Tests](https://github.com/syafiqazwan/laravel-ai-chatbox/actions/workflows/tests.yml/badge.svg)](https://github.com/syafiqazwan/laravel-ai-chatbox/actions/workflows/tests.yml)
+[![Latest Version](https://img.shields.io/packagist/v/syafiqazwan/laravel-ai-chatbox.svg?label=packagist)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
+[![Total Downloads](https://img.shields.io/packagist/dt/syafiqazwan/laravel-ai-chatbox.svg)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
+[![PHP](https://img.shields.io/packagist/php-v/syafiqazwan/laravel-ai-chatbox.svg)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
 [![Laravel](https://img.shields.io/badge/Laravel-10%20|%2011%20|%2012-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
-[![License](https://img.shields.io/packagist/l/developer-unijaya/laravel-ai-chatbox.svg)](LICENSE)
+[![License](https://img.shields.io/packagist/l/syafiqazwan/laravel-ai-chatbox.svg)](LICENSE)
 
 A drop-in AI chatbox widget for Laravel. One Blade directive — no build tools required in your application.
 
@@ -110,7 +110,7 @@ Connect to any **OpenAI-compatible API** including Ollama, OpenAI, Google Gemini
 **From Packagist:**
 
 ```bash
-composer require developer-unijaya/laravel-ai-chatbox
+composer require syafiqazwan/laravel-ai-chatbox
 ```
 
 ---
@@ -580,7 +580,7 @@ The `AI` facade lets you call any configured AI provider directly from controlle
 ### Basic usage
 
 ```php
-use DeveloperUnijaya\AiChatbox\AI;
+use SyafiqAzwan\AiChatbox\AI;
 
 // Use the active provider (resolves to AI_CHATBOX_ACTIVE_PROVIDER)
 $reply = AI::chat('Summarise this document: ...');
@@ -1049,7 +1049,7 @@ AI_CHATBOX_ORCHESTRATOR=true
 Implement `ToolInterface` — the same "implement an interface, register it" pattern used for [custom engines](#custom-ai-engine) and [custom memory drivers](#custom-memory-driver):
 
 ```php
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
 use Illuminate\Http\Request;
 
 class GetOrderStatusTool implements ToolInterface
@@ -1150,7 +1150,7 @@ Model mode reads the model's table and pre-fills `parameters()` (one optional, *
 Instead of (or in addition to) the config allow-list, register tools programmatically in a service provider:
 
 ```php
-use DeveloperUnijaya\AiChatbox\Orchestration\ToolRegistry;
+use SyafiqAzwan\AiChatbox\Orchestration\ToolRegistry;
 
 public function boot(): void
 {
@@ -1169,8 +1169,8 @@ Two safe, read-only tools ship with the package — both **disabled** until you 
 
 ```php
 'orchestrator_tools' => [
-    \DeveloperUnijaya\AiChatbox\Orchestration\Tools\CurrentDateTimeTool::class,
-    \DeveloperUnijaya\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool::class,
+    \SyafiqAzwan\AiChatbox\Orchestration\Tools\CurrentDateTimeTool::class,
+    \SyafiqAzwan\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool::class,
 ],
 ```
 
@@ -1512,8 +1512,8 @@ src/
 Implement `AiEngineInterface` to support a provider that is not OpenAI-compatible (Gemini, Cohere, etc.):
 
 ```php
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
 
 class AnthropicEngine implements AiEngineInterface
 {
@@ -1549,7 +1549,7 @@ class AnthropicEngine implements AiEngineInterface
 Bind in a service provider:
 
 ```php
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
 
 $this->app->bind(AiEngineInterface::class, AnthropicEngine::class);
 ```
@@ -1561,7 +1561,7 @@ $this->app->bind(AiEngineInterface::class, AnthropicEngine::class);
 Implement `ConversationRepositoryInterface` to store history in Redis, MongoDB, or any other backend:
 
 ```php
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
 
 class RedisConversationRepository implements ConversationRepositoryInterface
 {
@@ -1591,7 +1591,7 @@ class RedisConversationRepository implements ConversationRepositoryInterface
 Bind in a service provider:
 
 ```php
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
 
 $this->app->bind(ConversationRepositoryInterface::class, RedisConversationRepository::class);
 ```
@@ -1605,7 +1605,7 @@ $this->app->bind(ConversationRepositoryInterface::class, RedisConversationReposi
 Give the chatbox a new ability by implementing `ToolInterface` and allow-listing the class. See [AI Orchestrator (Tools & Agents)](#ai-orchestrator-tools--agents) for the full contract, a worked example, and the safety model.
 
 ```php
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
 
 class GetOrderStatusTool implements ToolInterface { /* name/description/parameters/authorize/handle */ }
 ```

@@ -1,9 +1,9 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Memory;
+namespace SyafiqAzwan\AiChatbox\Memory;
 
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Conversation;
-use DeveloperUnijaya\AiChatbox\Memory\Models\Message;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Memory\Models\Conversation;
+use SyafiqAzwan\AiChatbox\Memory\Models\Message;
 use Illuminate\Database\QueryException;
 
 /**

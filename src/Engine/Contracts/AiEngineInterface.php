@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine\Contracts;
+namespace SyafiqAzwan\AiChatbox\Engine\Contracts;
 
-use DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException;
+use SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException;
 
 interface AiEngineInterface
 {

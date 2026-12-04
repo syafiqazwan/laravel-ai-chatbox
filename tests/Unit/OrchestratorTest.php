@@ -1,17 +1,17 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use Illuminate\Http\Request;
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\SupportsToolCalling;
-use DeveloperUnijaya\AiChatbox\Engine\EngineResult;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
-use DeveloperUnijaya\AiChatbox\Orchestration\Exceptions\OrchestrationException;
-use DeveloperUnijaya\AiChatbox\Orchestration\Orchestrator;
-use DeveloperUnijaya\AiChatbox\Orchestration\ToolRegistry;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\SupportsToolCalling;
+use SyafiqAzwan\AiChatbox\Engine\EngineResult;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Exceptions\OrchestrationException;
+use SyafiqAzwan\AiChatbox\Orchestration\Orchestrator;
+use SyafiqAzwan\AiChatbox\Orchestration\ToolRegistry;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class OrchestratorTest extends TestCase
 {
@@ -115,7 +115,7 @@ class OrchestratorTest extends TestCase
         ]);
         $orch = $this->orchestrator($engine, $this->registryWith(new FakeEchoTool()));
 
-        $this->expectException(\DeveloperUnijaya\AiChatbox\Engine\Exceptions\AiEngineException::class);
+        $this->expectException(\SyafiqAzwan\AiChatbox\Engine\Exceptions\AiEngineException::class);
         $orch->run('hi', [], $this->cfg(['orchestrator_max_steps' => 1]));
     }
 

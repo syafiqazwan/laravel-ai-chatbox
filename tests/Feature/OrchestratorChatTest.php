@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\Request;
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class OrchestratorChatTest extends TestCase
 {

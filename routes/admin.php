@@ -1,6 +1,6 @@
 <?php
 
-use DeveloperUnijaya\AiChatbox\Http\Controllers\AdminController;
+use SyafiqAzwan\AiChatbox\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AdminController::class, 'index'])->name('ai-chatbox.admin.index');

@@ -1,16 +1,16 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox;
+namespace SyafiqAzwan\AiChatbox;
 
-use DeveloperUnijaya\AiChatbox\Console\Commands\GraphifyImport;
-use DeveloperUnijaya\AiChatbox\Console\Commands\MakeAiTool;
-use DeveloperUnijaya\AiChatbox\Console\Commands\PruneConversations;
-use DeveloperUnijaya\AiChatbox\Engine\Contracts\AiEngineInterface;
-use DeveloperUnijaya\AiChatbox\Engine\OpenAiCompatibleEngine;
-use DeveloperUnijaya\AiChatbox\Http\Middleware\CorsMiddleware;
-use DeveloperUnijaya\AiChatbox\Http\Middleware\EnsureAdminAccessConfigured;
-use DeveloperUnijaya\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
-use DeveloperUnijaya\AiChatbox\Memory\DatabaseConversationRepository;
-use DeveloperUnijaya\AiChatbox\Memory\SessionConversationRepository;
+use SyafiqAzwan\AiChatbox\Console\Commands\GraphifyImport;
+use SyafiqAzwan\AiChatbox\Console\Commands\MakeAiTool;
+use SyafiqAzwan\AiChatbox\Console\Commands\PruneConversations;
+use SyafiqAzwan\AiChatbox\Engine\Contracts\AiEngineInterface;
+use SyafiqAzwan\AiChatbox\Engine\OpenAiCompatibleEngine;
+use SyafiqAzwan\AiChatbox\Http\Middleware\CorsMiddleware;
+use SyafiqAzwan\AiChatbox\Http\Middleware\EnsureAdminAccessConfigured;
+use SyafiqAzwan\AiChatbox\Memory\Contracts\ConversationRepositoryInterface;
+use SyafiqAzwan\AiChatbox\Memory\DatabaseConversationRepository;
+use SyafiqAzwan\AiChatbox\Memory\SessionConversationRepository;
 use GuzzleHttp\Client;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\Blade;
@@ -33,7 +33,7 @@ class AiChatboxServiceProvider extends ServiceProvider
     {
         if (class_exists(\Composer\InstalledVersions::class)) {
             try {
-                $version = \Composer\InstalledVersions::getPrettyVersion('developer-unijaya/laravel-ai-chatbox');
+                $version = \Composer\InstalledVersions::getPrettyVersion('syafiqazwan/laravel-ai-chatbox');
                 if (!empty($version)) {
                     return (string) $version;
                 }
@@ -73,7 +73,7 @@ class AiChatboxServiceProvider extends ServiceProvider
         // Orchestration — tool registry is a singleton so tools registered at runtime
         // (in a host service provider) persist for the request. The Orchestrator itself
         // is autowired from AiManager + PromptBuilder + ToolRegistry.
-        $this->app->singleton(\DeveloperUnijaya\AiChatbox\Orchestration\ToolRegistry::class);
+        $this->app->singleton(\SyafiqAzwan\AiChatbox\Orchestration\ToolRegistry::class);
 
         // Register the 'AI' alias so it can be used without the full namespace
         $this->app->booting(function () {
@@ -284,7 +284,7 @@ class AiChatboxServiceProvider extends ServiceProvider
     protected function registerLivewireComponent(): void
     {
         if (class_exists(\Livewire\Livewire::class)) {
-            \Livewire\Livewire::component('ai-chatbox', \DeveloperUnijaya\AiChatbox\Livewire\AiChatbox::class);
+            \Livewire\Livewire::component('ai-chatbox', \SyafiqAzwan\AiChatbox\Livewire\AiChatbox::class);
         }
     }
 

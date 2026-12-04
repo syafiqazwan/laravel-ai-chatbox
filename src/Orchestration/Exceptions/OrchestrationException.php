@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration\Exceptions;
+namespace SyafiqAzwan\AiChatbox\Orchestration\Exceptions;
 
 /**
  * Raised when the orchestration loop itself fails (as opposed to an engine/HTTP

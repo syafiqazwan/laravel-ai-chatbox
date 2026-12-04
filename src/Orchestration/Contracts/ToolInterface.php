@@ -1,5 +1,5 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration\Contracts;
+namespace SyafiqAzwan\AiChatbox\Orchestration\Contracts;
 
 use Illuminate\Http\Request;
 
@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
  * Extension pattern mirrors AiEngineInterface / ConversationRepositoryInterface:
  * implement the interface, then register the class in config or the ToolRegistry.
  *
- * @see \DeveloperUnijaya\AiChatbox\Orchestration\ToolRegistry
- * @see \DeveloperUnijaya\AiChatbox\Orchestration\Orchestrator
+ * @see \SyafiqAzwan\AiChatbox\Orchestration\ToolRegistry
+ * @see \SyafiqAzwan\AiChatbox\Orchestration\Orchestrator
  */
 interface ToolInterface
 {

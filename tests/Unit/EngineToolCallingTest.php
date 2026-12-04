@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use GuzzleHttp\Psr7\Response;
-use DeveloperUnijaya\AiChatbox\Engine\AnthropicEngine;
-use DeveloperUnijaya\AiChatbox\Engine\EngineResult;
-use DeveloperUnijaya\AiChatbox\Engine\OpenAiCompatibleEngine;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Engine\AnthropicEngine;
+use SyafiqAzwan\AiChatbox\Engine\EngineResult;
+use SyafiqAzwan\AiChatbox\Engine\OpenAiCompatibleEngine;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class EngineToolCallingTest extends TestCase
 {

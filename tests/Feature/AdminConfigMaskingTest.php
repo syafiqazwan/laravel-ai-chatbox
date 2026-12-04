@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 /**
  * The admin config viewer must never render secret values (API tokens, keys)

@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use DeveloperUnijaya\AiChatbox\Memory\ContextManager;
+use SyafiqAzwan\AiChatbox\Memory\ContextManager;
 
 class ContextManagerTest extends TestCase
 {

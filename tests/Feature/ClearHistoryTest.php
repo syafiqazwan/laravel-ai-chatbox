@@ -1,8 +1,8 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
-use DeveloperUnijaya\AiChatbox\Memory\DatabaseConversationRepository;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Memory\DatabaseConversationRepository;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class ClearHistoryTest extends TestCase
 {

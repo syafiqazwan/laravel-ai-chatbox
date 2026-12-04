@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine;
+namespace SyafiqAzwan\AiChatbox\Engine;
 
 /**
  * The result of a tool-aware chat completion.
  *
- * An engine that implements {@see \DeveloperUnijaya\AiChatbox\Engine\Contracts\SupportsToolCalling}
+ * An engine that implements {@see \SyafiqAzwan\AiChatbox\Engine\Contracts\SupportsToolCalling}
  * returns one of these instead of a plain string, so the orchestrator can tell a
  * final text answer apart from a request to call one or more tools.
  *

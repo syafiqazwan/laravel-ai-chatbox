@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Unit;
+namespace SyafiqAzwan\AiChatbox\Tests\Unit;
 
 use Illuminate\Http\Request;
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
-use DeveloperUnijaya\AiChatbox\Orchestration\ToolRegistry;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\ToolRegistry;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class ToolRegistryTest extends TestCase
 {

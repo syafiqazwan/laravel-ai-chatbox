@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `developer-unijaya/laravel-ai-chatbox` are documented in this file.
+All notable changes to `syafiqazwan/laravel-ai-chatbox` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The embedding diagnostics, embedding coverage card and embedding status/vector badges from the admin dashboard and Knowledge Base pages.
 
 ### Changed
+- **PHP namespace renamed** from `SyafiqAzwan\AiChatbox` to `SyafiqAzwan\AiChatbox` (facade, service provider, contracts, models, tools — everything under `src/`).
 - RAG is now **keyword-only** and case-insensitive (SQLite's `LOWER()` folds ASCII only, so non-ASCII uppercase letters may not match there): terms of 3 or more characters (minus `rag_keyword_stop_words`) are matched with `LIKE`, ranked by distinct terms matched then hit count, up to `rag_top_k`. All consumers share one `RagRetriever`.
 - The Knowledge Base test chat uses the shared `RagRetriever`, scoped to the document.
 - The built-in `knowledge_base_search` tool returns no passages when `rag_enabled` is `false`.
@@ -23,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Upgrade notes
 **Breaking.**
+- Replace every `SyafiqAzwan\AiChatbox\...` import or reference in your app with `SyafiqAzwan\AiChatbox\...` — the `AI` facade, custom tools (`ToolInterface`), custom engines (`AiEngineInterface`), custom conversation repositories, and class names listed in your published `config/ai-chatbox.php` (e.g. `orchestrator_tools`). Then run `composer dump-autoload`.
 - Run `php artisan migrate` — it drops `ai_chatbox_rag_chunks.embedding`.
 - Delete the `rag_embedding_*`, `rag_similarity_threshold` and `rag_keyword_fallback` keys from published configs, and the `*_EMBEDDING_*` env vars (plus `AI_CHATBOX_EMBEDDING_*` and `AI_CHATBOX_RAG_KEYWORD_FALLBACK`) from `.env` files. Leftovers are ignored.
 - No reprocessing is needed for search to work. Documents ingested before this release that show a stale `failed` status or embedding warning can be cleared with Reprocess.
@@ -298,7 +300,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **Layer 1 — AI Engine** (`src/Engine/`): `AiEngineInterface`, `OpenAiCompatibleEngine`, `PromptBuilder`, `HealthChecker`, `AiEngineException`. All HTTP calls, prompt assembly, error classification, and health checks live here.
   - **Layer 2 — Memory** (`src/Memory/`): `ConversationRepositoryInterface`, `SessionConversationRepository`, `DatabaseConversationRepository`, `ContextManager`, `Conversation` model, `Message` model. All history persistence and context trimming live here.
   - **Layer 3 — UI** (`src/Http/Controllers/`, `src/resources/`): `ChatboxController` handles HTTP request/response only and delegates entirely to Layers 1 and 2.
-- **`AI` facade** (`DeveloperUnijaya\AiChatbox\AI`) — call `AI::chat($prompt)` or `AI::provider('openai')->chat($prompt)` from any controller, job, or service
+- **`AI` facade** (`SyafiqAzwan\AiChatbox\AI`) — call `AI::chat($prompt)` or `AI::provider('openai')->chat($prompt)` from any controller, job, or service
 - **`AiManager`** — resolves named providers from the `providers` config group, merging each entry with the global defaults
 - **`AiProvider`** — fluent immutable wrapper; each modifier (`withModel`, `withTemperature`, `withSystemPrompt`, `withLanguage`, `withMaxTokens`, `withTimeout`, `withConfig`) returns a new cloned instance so the original is never mutated
 - **`AiEngineInterface`** — public contract for the AI engine; implement it to add a custom provider (e.g. Anthropic, Gemini, Cohere) and bind it in the service provider
@@ -547,35 +549,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Configurable API URL, token, and model via `.env`
 - Service provider with auto-discovery, asset publishing, and view publishing
 
-[Unreleased]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.5.6...HEAD
-[0.5.6]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.4.0...0.5.6
-[0.4.0]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.3.0...0.4.0
-[0.3.0]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.9...0.3.0
-[0.2.9]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.7...0.2.9
-[0.2.7]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.6...0.2.7
-[0.2.6]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.5...0.2.6
-[0.2.5]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.4...0.2.5
-[0.2.4]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.3...0.2.4
-[0.2.3]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.2...0.2.3
-[0.2.2]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.1...0.2.2
-[0.2.1]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.2.0...0.2.1
-[0.2.0]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.9...0.2.0
-[0.1.9]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.8...0.1.9
-[0.1.8]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.7...0.1.8
-[0.1.7]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.6...0.1.7
-[0.1.6]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.5...0.1.6
-[0.1.5]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.4...0.1.5
-[0.1.4]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.3...0.1.4
-[0.1.3]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.2...0.1.3
-[0.1.2]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.1...0.1.2
-[0.1.1]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.1.0...0.1.1
-[0.1.0]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.9...0.1.0
-[0.0.9]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.8...0.0.9
-[0.0.8]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.7...0.0.8
-[0.0.7]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.6...0.0.7
-[0.0.6]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.5...0.0.6
-[0.0.5]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.4...0.0.5
-[0.0.4]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.3...0.0.4
-[0.0.3]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.2...0.0.3
-[0.0.2]: https://github.com/developer-unijaya/laravel-ai-chatbox/compare/0.0.1...0.0.2
-[0.0.1]: https://github.com/developer-unijaya/laravel-ai-chatbox/releases/tag/0.0.1
+[Unreleased]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.5.6...HEAD
+[0.5.6]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.4.0...0.5.6
+[0.4.0]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.3.0...0.4.0
+[0.3.0]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.9...0.3.0
+[0.2.9]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.7...0.2.9
+[0.2.7]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.6...0.2.7
+[0.2.6]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.5...0.2.6
+[0.2.5]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.4...0.2.5
+[0.2.4]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.3...0.2.4
+[0.2.3]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.2...0.2.3
+[0.2.2]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.1...0.2.2
+[0.2.1]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.2.0...0.2.1
+[0.2.0]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.9...0.2.0
+[0.1.9]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.8...0.1.9
+[0.1.8]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.7...0.1.8
+[0.1.7]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.6...0.1.7
+[0.1.6]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.5...0.1.6
+[0.1.5]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.4...0.1.5
+[0.1.4]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.3...0.1.4
+[0.1.3]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.2...0.1.3
+[0.1.2]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.1...0.1.2
+[0.1.1]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.1.0...0.1.1
+[0.1.0]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.9...0.1.0
+[0.0.9]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.8...0.0.9
+[0.0.8]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.7...0.0.8
+[0.0.7]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.6...0.0.7
+[0.0.6]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.5...0.0.6
+[0.0.5]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.4...0.0.5
+[0.0.4]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.3...0.0.4
+[0.0.3]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.2...0.0.3
+[0.0.2]: https://github.com/syafiqazwan/laravel-ai-chatbox/compare/0.0.1...0.0.2
+[0.0.1]: https://github.com/syafiqazwan/laravel-ai-chatbox/releases/tag/0.0.1

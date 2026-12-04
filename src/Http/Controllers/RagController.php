@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Http\Controllers;
+namespace SyafiqAzwan\AiChatbox\Http\Controllers;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Engine\PromptBuilder;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Engine\PromptBuilder;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Services\RagRetriever;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -227,7 +227,7 @@ class RagController extends Controller
 
     private function processDocument(RagDocument $document, string $content): void
     {
-        app(\DeveloperUnijaya\AiChatbox\Services\RagIngestor::class)
+        app(\SyafiqAzwan\AiChatbox\Services\RagIngestor::class)
             ->ingest($document, $content, $this->effectiveConfig());
     }
 }

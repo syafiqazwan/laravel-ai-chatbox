@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class MakeAiToolTest extends TestCase
 {
@@ -131,7 +131,7 @@ class MakeAiToolTest extends TestCase
         require_once $this->toolPath('ValidTool');
 
         $this->assertTrue(
-            is_subclass_of('App\\AiTools\\ValidTool', \DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface::class)
+            is_subclass_of('App\\AiTools\\ValidTool', \SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface::class)
         );
     }
 }

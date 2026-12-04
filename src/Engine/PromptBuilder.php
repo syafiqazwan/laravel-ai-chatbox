@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Engine;
+namespace SyafiqAzwan\AiChatbox\Engine;
 
-use DeveloperUnijaya\AiChatbox\Services\RagRetriever;
+use SyafiqAzwan\AiChatbox\Services\RagRetriever;
 use Illuminate\Support\Facades\Log;
 
 class PromptBuilder

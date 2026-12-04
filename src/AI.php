@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox;
+namespace SyafiqAzwan\AiChatbox;
 
-use DeveloperUnijaya\AiChatbox\Engine\AiProvider;
+use SyafiqAzwan\AiChatbox\Engine\AiProvider;
 use Illuminate\Support\Facades\Facade;
 
 /**
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static string     chat(string $prompt, array $history = [])
  * @method static \Closure   stream(string $prompt, array $history = [])
  *
- * @see \DeveloperUnijaya\AiChatbox\AiManager
+ * @see \SyafiqAzwan\AiChatbox\AiManager
  */
 class AI extends Facade
 {

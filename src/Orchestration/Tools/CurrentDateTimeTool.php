@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Orchestration\Tools;
+namespace SyafiqAzwan\AiChatbox\Orchestration\Tools;
 
-use DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface;
+use SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 

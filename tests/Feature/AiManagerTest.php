@@ -1,11 +1,11 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
-use DeveloperUnijaya\AiChatbox\AiManager;
-use DeveloperUnijaya\AiChatbox\Engine\AiProvider;
-use DeveloperUnijaya\AiChatbox\Engine\AnthropicEngine;
-use DeveloperUnijaya\AiChatbox\Engine\OpenAiCompatibleEngine;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\AiManager;
+use SyafiqAzwan\AiChatbox\Engine\AiProvider;
+use SyafiqAzwan\AiChatbox\Engine\AnthropicEngine;
+use SyafiqAzwan\AiChatbox\Engine\OpenAiCompatibleEngine;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 
 class AiManagerTest extends TestCase
 {

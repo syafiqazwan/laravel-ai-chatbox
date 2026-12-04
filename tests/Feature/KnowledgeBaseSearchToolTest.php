@@ -1,10 +1,10 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Tests\Feature;
+namespace SyafiqAzwan\AiChatbox\Tests\Feature;
 
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
-use DeveloperUnijaya\AiChatbox\Models\RagDocument;
-use DeveloperUnijaya\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool;
-use DeveloperUnijaya\AiChatbox\Tests\TestCase;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagDocument;
+use SyafiqAzwan\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool;
+use SyafiqAzwan\AiChatbox\Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class KnowledgeBaseSearchToolTest extends TestCase

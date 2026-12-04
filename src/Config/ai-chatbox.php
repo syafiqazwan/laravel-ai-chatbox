@@ -517,7 +517,7 @@ return [
 |
 | Tool calling requires a provider that supports it (OpenAI-compatible or Anthropic).
 | Register your own tools by implementing
-| \DeveloperUnijaya\AiChatbox\Orchestration\Contracts\ToolInterface and adding the
+| \SyafiqAzwan\AiChatbox\Orchestration\Contracts\ToolInterface and adding the
 | class name here (or calling ToolRegistry::register() in a service provider).
 */
 
@@ -527,8 +527,8 @@ return [
     'orchestrator_max_tokens' => (int) env('AI_CHATBOX_ORCHESTRATOR_MAX_TOKENS', 1024),
     'orchestrator_tools' => [
         // Built-in demo tools (safe, read-only) — uncomment to enable:
-        // \DeveloperUnijaya\AiChatbox\Orchestration\Tools\CurrentDateTimeTool::class,
-        // \DeveloperUnijaya\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool::class,
+        // \SyafiqAzwan\AiChatbox\Orchestration\Tools\CurrentDateTimeTool::class,
+        // \SyafiqAzwan\AiChatbox\Orchestration\Tools\KnowledgeBaseSearchTool::class,
 
         // Your own tools:
         // \App\AiTools\GetOrderStatusTool::class,

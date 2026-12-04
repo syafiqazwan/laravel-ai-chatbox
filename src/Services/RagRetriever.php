@@ -1,7 +1,7 @@
 <?php
-namespace DeveloperUnijaya\AiChatbox\Services;
+namespace SyafiqAzwan\AiChatbox\Services;
 
-use DeveloperUnijaya\AiChatbox\Models\RagChunk;
+use SyafiqAzwan\AiChatbox\Models\RagChunk;
 
 class RagRetriever
 {
