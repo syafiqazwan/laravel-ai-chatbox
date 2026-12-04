@@ -31,9 +31,6 @@ class GraphifyImportTest extends TestCase
     {
         parent::setUp();
 
-        // Keyword-only mode (no embedding endpoint) — mirrors the Anthropic setup and
-        // keeps ingestion offline so no real HTTP embedding calls are made.
-        $this->app['config']->set('ai-chatbox.rag_embedding_url', '');
         $this->app['config']->set('ai-chatbox.rag_enabled', true);
     }
 

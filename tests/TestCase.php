@@ -41,8 +41,6 @@ abstract class TestCase extends Orchestra
         $app['config']->set('ai-chatbox.offline_message', 'AI service is currently unreachable.');
         $app['config']->set('ai-chatbox.memory_driver', 'session');
         $app['config']->set('ai-chatbox.rag_enabled', false);
-        $app['config']->set('ai-chatbox.rag_embedding_url', 'http://embed.example.com/v1/embeddings');
-        $app['config']->set('ai-chatbox.rag_embedding_model', 'test-embed');
 
         // Use a named provider so effectiveConfig() / resolveConfig() always has a valid target.
         // Tests that need to override api settings do so via 'ai-chatbox.providers.testprovider.*'.
@@ -90,5 +88,13 @@ abstract class TestCase extends Orchestra
         $this->app->bind('ai-chatbox.guzzle', function () use ($handler) {
             return fn(array $config = []) => new Client(['handler' => $handler] + $config);
         });
+    }
+
+    /**
+     * Fail the test if anything tries to build an HTTP client.
+     */
+    protected function forbidHttp(): void
+    {
+        $this->app->instance('ai-chatbox.guzzle', fn () => $this->fail('Unexpected HTTP client created'));
     }
 }
