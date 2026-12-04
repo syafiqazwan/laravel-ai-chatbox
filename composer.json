@@ -30,8 +30,6 @@
         "phi",
         "rag",
         "retrieval-augmented-generation",
-        "embeddings",
-        "vector-search",
         "knowledge-base",
         "document-search",
         "streaming",

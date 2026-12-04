@@ -95,8 +95,8 @@ Flow Diagram:
 
 4. **RAG / Services.** `RagRetriever` runs a keyword search: it lowercases the
    query, drops short terms (< 3 characters) and stop words, finds candidate
-   chunks with a case-insensitive `LIKE` over `ready` documents that have chunks,
-   ranks them by total term hits, and returns the top-K. No HTTP call is made.
+   chunks with a case-insensitive `LIKE` over documents with `chunk_count > 0` (any status),
+   ranks them by distinct terms matched, then total term hits, and returns the top-K. No HTTP call is made.
    Ingestion (`DocumentChunker` → `RagIngestor` → store) is multibyte-safe,
    atomic (old chunks swapped in one transaction), and bounded by
    `rag_processing_timeout` / `rag_max_chunks_per_document`.

@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The embedding diagnostics, embedding coverage card and embedding status/vector badges from the admin dashboard and Knowledge Base pages.
 
 ### Changed
-- RAG is now **keyword-only** and case-insensitive on every database: terms of 3 or more characters (minus `rag_keyword_stop_words`) are matched with `LIKE`, ranked by hit count, up to `rag_top_k`. All consumers share one `RagRetriever`.
+- RAG is now **keyword-only** and case-insensitive (SQLite's `LOWER()` folds ASCII only, so non-ASCII uppercase letters may not match there): terms of 3 or more characters (minus `rag_keyword_stop_words`) are matched with `LIKE`, ranked by distinct terms matched then hit count, up to `rag_top_k`. All consumers share one `RagRetriever`.
 - The Knowledge Base test chat uses the shared `RagRetriever`, scoped to the document.
 - The built-in `knowledge_base_search` tool returns no passages when `rag_enabled` is `false`.
 - Documents are always stored as `ready`; `error_message` is only used for the `rag_max_chunks_per_document` truncation note.
@@ -25,7 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 **Breaking.**
 - Run `php artisan migrate` — it drops `ai_chatbox_rag_chunks.embedding`.
 - Delete the `rag_embedding_*`, `rag_similarity_threshold` and `rag_keyword_fallback` keys from published configs, and the `*_EMBEDDING_*` env vars (plus `AI_CHATBOX_EMBEDDING_*` and `AI_CHATBOX_RAG_KEYWORD_FALLBACK`) from `.env` files. Leftovers are ignored.
-- No reprocessing of existing documents is needed.
+- No reprocessing is needed for search to work. Documents ingested before this release that show a stale `failed` status or embedding warning can be cleared with Reprocess.
+- `RagRetriever` is now constructed with no arguments (`EmbeddingService` was removed); `retrieve(string $query, int $topK, ?int $documentId = null)` requires `$topK` and no longer checks `rag_enabled` — callers that use it directly must gate on `rag_enabled` themselves.
+- If you published the views (`vendor:publish --tag=ai-chatbox-views`), re-publish them with `php artisan vendor:publish --tag=ai-chatbox-views --force` (or delete `resources/views/vendor/ai-chatbox/{admin,rag,rag-chunks}.blade.php`), or remove every embedding/vector/`keywordOnlyMode`/`uploadEnabled` reference from them. Old copies read `$ragStats['null_chunks']`, `rag_embedding_url`, `$embeddingModel`, etc. and will 500 with undefined variable / array key errors.
 
 ## [0.5.6] — 2026-09-10
 

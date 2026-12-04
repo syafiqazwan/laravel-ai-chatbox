@@ -73,7 +73,7 @@ Connect to any **OpenAI-compatible API** including Ollama, OpenAI, Google Gemini
 **RAG — Retrieval-Augmented Generation**
 - Upload `.md` and `.txt` documents; the chatbox retrieves relevant context automatically
 - Document chunking with configurable size and overlap
-- **Keyword retrieval:** case-insensitive SQL `LIKE` matching with stop-word removal, ranked by hit count — works with every provider and database, with no extra service or external database required
+- **Keyword retrieval:** case-insensitive SQL `LIKE` matching with stop-word removal, ranked by distinct terms matched, then hit count — works with every provider and database, with no extra service or external database required
 - Knowledge Base UI at `/ai-chatbox/rag` with upload, reprocess, and delete actions
 
 **AI Orchestrator (agentic tool calling)**
@@ -933,8 +933,8 @@ Retrieval is **keyword-based** and needs no extra service, API key, or database 
 On every chat message:
 
 1. The query is lowercased, split on whitespace, and stripped of punctuation. Terms shorter than 3 characters and words listed in `rag_keyword_stop_words` are dropped
-2. A SQL `LIKE` search (case-insensitive on every database) finds chunks containing any remaining term, across all chunks from documents with indexed chunks
-3. Chunks are ranked by their total number of term hits (ties are broken by document, then chunk order)
+2. A SQL `LIKE` search (case-insensitive; SQLite's `LOWER()` folds ASCII only, so non-ASCII uppercase letters may not match there) finds chunks containing any remaining term, across all chunks from documents with indexed chunks
+3. Chunks are ranked by how many distinct terms they contain, then by total term hits (ties are broken by document, then chunk order)
 4. The top `rag_top_k` (default `10`) chunks are injected using `rag_context_prompt`, replacing the `{chunks}` placeholder
 
 Matching is on words, not meaning: a question phrased with different words than the document may not match, so write documents using the terms your users are likely to type.
@@ -1217,7 +1217,7 @@ Visit **`/ai-chatbox/admin`** (authenticated users only).
 | **Named providers** | All configured providers and their settings |
 | **Environment** | Laravel version, PHP version, app environment, debug mode |
 
-Diagnostic checks include: missing API URL/token/model, placeholder tokens left in place, `APP_DEBUG` on in production, SSRF conflicts with local URLs, open CORS origins, missing database tables, invalid RAG chunk settings, zero indexed chunks, weak admin middleware, and selected frontend driver not installed.
+Diagnostic checks include: missing API URL/token/model, placeholder tokens left in place, `APP_DEBUG` on in production, SSRF conflicts with local URLs, open CORS origins, missing database tables, invalid RAG chunk settings, no documents uploaded yet (and failed documents), weak admin middleware, and selected frontend driver not installed.
 
 ---
 
