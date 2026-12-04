@@ -38,7 +38,7 @@ Flow Diagram:
 │  Services / RAG           Layer 1 — Engine       │
 │  ┌───────────────┐      ┌──────────────────┐     │
 │  │ RagRetriever  │      │ OpenAiCompatible │     │
-│  │ EmbeddingSvc  │      │  / Anthropic     │     │
+│  │ RagIngestor   │      │  / Anthropic     │     │
 │  │ DocumentChunk │      │  (retry + SSRF   │     │
 │  └──────┬────────┘      │   guard, no      │     │
 │         │               │   redirects)     │     │
@@ -65,7 +65,7 @@ Flow Diagram:
 │   │  Groq / LM Studio /│  │  (Claude)       │    │
 │   │  OpenRouter …      │  │                 │    │
 │   └────────────────────┘  └─────────────────┘    │
-│   Chat completion  +  (optional) /embeddings     │
+│   Chat completion                                │
 └──────────────────────────────────────────────────┘
 
 ---
@@ -93,11 +93,12 @@ Flow Diagram:
    `<reference_material>` delimiters (never the system role), so a poisoned
    document can't override the system prompt.
 
-4. **RAG / Services.** `RagRetriever` embeds the query via `EmbeddingService`
-   (batched; falls back to keyword search when no embedding endpoint is set),
-   streams candidate chunk vectors from the DB, scores them, and returns the
-   top-K. Ingestion (`DocumentChunker` → `EmbeddingService` → store) is
-   multibyte-safe, atomic (old chunks swapped in one transaction), and bounded by
+4. **RAG / Services.** `RagRetriever` runs a keyword search: it lowercases the
+   query, drops short terms (< 3 characters) and stop words, finds candidate
+   chunks with a case-insensitive `LIKE` over `ready` documents that have chunks,
+   ranks them by total term hits, and returns the top-K. No HTTP call is made.
+   Ingestion (`DocumentChunker` → `RagIngestor` → store) is multibyte-safe,
+   atomic (old chunks swapped in one transaction), and bounded by
    `rag_processing_timeout` / `rag_max_chunks_per_document`.
 
 5. **Engine selection — `AiManager::resolveEngine()`.** Picks the engine from the
@@ -127,6 +128,5 @@ The "AI PROVIDER" box is whichever named provider is active
 
 Tool calling (Layer 1.5) requires a tool-capable engine (both of the above
 implement `SupportsToolCalling`); other engines degrade gracefully to a single
-plain completion. RAG embeddings use the provider's `rag_embedding_url` when set
-(the chat token is reused only when the embedding host matches the chat host,
-never sent to a different host).
+plain completion. RAG retrieval is keyword-based and independent of the provider,
+so it behaves identically on every backend.

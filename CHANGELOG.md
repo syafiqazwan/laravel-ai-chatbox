@@ -8,7 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Removed
+- **`EmbeddingService`** and all vector (embedding / cosine-similarity) retrieval. RAG no longer calls any embeddings endpoint.
+- The **`embedding` column** on `ai_chatbox_rag_chunks` (dropped by the new migration `2024_01_01_000006_drop_embedding_from_ai_chatbox_rag_chunks_table`).
+- Config keys `rag_embedding_timeout`, `rag_embedding_batch_size`, `rag_similarity_threshold`, `rag_keyword_fallback`, and the per-provider `rag_embedding_url`, `rag_embedding_model` and `rag_embedding_token`.
+- Env vars `AI_CHATBOX_EMBEDDING_TIMEOUT`, `AI_CHATBOX_EMBEDDING_BATCH_SIZE`, `AI_CHATBOX_RAG_KEYWORD_FALLBACK`, `LMSTUDIO_EMBEDDING_URL` / `_MODEL`, `OLLAMA_EMBEDDING_URL` / `_MODEL`, `OPENAI_EMBEDDING_URL` / `_MODEL`, `ANTH_EMBEDDING_URL` / `_MODEL` / `_TOKEN`, `GEMINI_EMBEDDING_URL` / `_MODEL`.
+- The embedding diagnostics, embedding coverage card and embedding status/vector badges from the admin dashboard and Knowledge Base pages.
+
+### Changed
+- RAG is now **keyword-only** and case-insensitive on every database: terms of 3 or more characters (minus `rag_keyword_stop_words`) are matched with `LIKE`, ranked by hit count, up to `rag_top_k`. All consumers share one `RagRetriever`.
+- The Knowledge Base test chat uses the shared `RagRetriever`, scoped to the document.
+- The built-in `knowledge_base_search` tool returns no passages when `rag_enabled` is `false`.
+- Documents are always stored as `ready`; `error_message` is only used for the `rag_max_chunks_per_document` truncation note.
+
+### Upgrade notes
+**Breaking.**
+- Run `php artisan migrate` — it drops `ai_chatbox_rag_chunks.embedding`.
+- Delete the `rag_embedding_*`, `rag_similarity_threshold` and `rag_keyword_fallback` keys from published configs, and the `*_EMBEDDING_*` env vars (plus `AI_CHATBOX_EMBEDDING_*` and `AI_CHATBOX_RAG_KEYWORD_FALLBACK`) from `.env` files. Leftovers are ignored.
+- No reprocessing of existing documents is needed.
 
 ## [0.5.6] — 2026-09-10
 

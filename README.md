@@ -72,8 +72,8 @@ Connect to any **OpenAI-compatible API** including Ollama, OpenAI, Google Gemini
 
 **RAG — Retrieval-Augmented Generation**
 - Upload `.md` and `.txt` documents; the chatbox retrieves relevant context automatically
-- Document chunking with configurable size and overlap; per-provider embedding configuration
-- **Two retrieval modes:** vector search (cosine similarity in PHP, no external vector database) and keyword search (SQL `LIKE`, no embedding service required) — either alone or as automatic fallback
+- Document chunking with configurable size and overlap
+- **Keyword retrieval:** case-insensitive SQL `LIKE` matching with stop-word removal, ranked by hit count — works with every provider and database, with no extra service or external database required
 - Knowledge Base UI at `/ai-chatbox/rag` with upload, reprocess, and delete actions
 
 **AI Orchestrator (agentic tool calling)**
@@ -280,17 +280,13 @@ Then edit `config/ai-chatbox.php` directly.
 | Key | Env var | Default | Description |
 |---|---|---|---|
 | `rag_enabled` | `AI_CHATBOX_RAG` | `false` | Master switch — enable RAG context injection |
-| `rag_embedding_timeout` | `AI_CHATBOX_EMBEDDING_TIMEOUT` | `10` | Timeout in seconds for every embedding HTTP request — applies to all providers |
-| `rag_keyword_fallback` | `AI_CHATBOX_RAG_KEYWORD_FALLBACK` | `true` | When the embedding URL is absent or the embedding call fails, fall back to SQL keyword search instead of injecting the no-context guard. Words shorter than 3 characters are ignored. Set `false` to disable |
-| `rag_top_k` | - | `10` | Number of chunks retrieved per query |
+| `rag_top_k` | - | `10` | Maximum number of chunks retrieved per query |
+| `rag_keyword_stop_words` | - | *(common English words)* | Words ignored when matching the query against chunks. Terms shorter than 3 characters are always ignored |
 | `rag_chunk_size` | - | `500` | Target chunk size in tokens (~4 chars/token) |
 | `rag_chunk_overlap` | - | `50` | Overlap between consecutive chunks in tokens |
-| `rag_similarity_threshold` | - | `0.2` | Minimum cosine similarity score (`0.0`–`1.0`) |
 | `rag_context_prompt` | - | *(see below)* | Instruction prepended to retrieved chunks when a match is found — use `{chunks}` as placeholder |
 | `rag_no_context_prompt` | - | *(see below)* | Grounding guard injected when RAG is on but **no** chunk matches — keeps the model from answering off-context. Empty string disables it |
-| `rag_processing_timeout` | `AI_CHATBOX_RAG_PROCESSING_TIMEOUT` | `0` | Max seconds for a single upload or reprocess — `0` = no limit |
-
-> `rag_embedding_url`, `rag_embedding_model`, and `rag_embedding_token` are per-provider settings defined inside the `providers` block and resolved through the active named provider. See [AI Providers](#ai-providers).
+| `rag_processing_timeout` | `AI_CHATBOX_RAG_PROCESSING_TIMEOUT` | `300` | Max seconds for a single upload or reprocess — `0` = no limit |
 
 ---
 
@@ -309,22 +305,16 @@ Named providers are defined under the `providers` key in `config/ai-chatbox.php`
         'api_url'             => env('OLLAMA_URL',               'http://localhost:11434/v1/chat/completions'),
         'api_token'           => env('OLLAMA_TOKEN',             'your-ollama-token'),
         'api_model'           => env('OLLAMA_MODEL',             'gpt-oss:120b'),
-        'rag_embedding_url'   => env('OLLAMA_EMBEDDING_URL',     'http://localhost:11434/v1/embeddings'),
-        'rag_embedding_model' => env('OLLAMA_EMBEDDING_MODEL',   'nomic-embed-text'),
     ],
     'openai'   => [
         'api_url'             => env('OPENAI_URL',               ''),
         'api_token'           => env('OPENAI_API_KEY',           ''),
         'api_model'           => env('OPENAI_MODEL',             ''),
-        'rag_embedding_url'   => env('OPENAI_EMBEDDING_URL',     ''),
-        'rag_embedding_model' => env('OPENAI_EMBEDDING_MODEL',   ''),
     ],
     'lmstudio' => [
         'api_url'             => env('LMSTUDIO_URL',             'http://127.0.0.1:1234/v1/chat/completions'),
         'api_token'           => env('LMSTUDIO_TOKEN',           'lmstudio'),
         'api_model'           => env('LMSTUDIO_MODEL',           'phi-3.5-mini-instruct'),
-        'rag_embedding_url'   => env('LMSTUDIO_EMBEDDING_URL',   'http://127.0.0.1:1234/v1/embeddings'),
-        'rag_embedding_model' => env('LMSTUDIO_EMBEDDING_MODEL', 'text-embedding-nomic-embed-text-v1.5'),
     ],
     'anthropic' => [
         'engine'              => 'anthropic',                    // explicit engine selection
@@ -332,39 +322,30 @@ Named providers are defined under the `providers` key in `config/ai-chatbox.php`
         'api_token'           => env('ANTH_API_KEY',             ''),
         'api_model'           => env('ANTH_MODEL',               'claude-sonnet-4-6'),
         'anthropic_version'   => env('ANTH_VERSION',             '2023-06-01'),
-        'rag_embedding_url'   => env('ANTH_EMBEDDING_URL',       ''),
-        'rag_embedding_model' => env('ANTH_EMBEDDING_MODEL',     ''),
-        'rag_embedding_token' => env('ANTH_EMBEDDING_TOKEN',     ''), // separate token for the embedding service
     ],
     'gemini'   => [
         'api_url'             => env('GEMINI_URL',               'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
         'api_token'           => env('GEMINI_API_KEY',           ''),
         'api_model'           => env('GEMINI_MODEL',             'gemini-2.5-flash'),
-        'rag_embedding_url'   => env('GEMINI_EMBEDDING_URL',     'https://generativelanguage.googleapis.com/v1beta/openai/embeddings'),
-        'rag_embedding_model' => env('GEMINI_EMBEDDING_MODEL',   'gemini-embedding-001'),
     ],
 ],
 ```
 
 > `groq` and other providers are not in the default config — add them as custom entries after publishing (see [OpenRouter example](#openrouter-custom-provider) below for the pattern).
 
-> **Anthropic is not OpenAI-compatible.** The package selects `AnthropicEngine` when a provider has `engine: 'anthropic'` **or** its `api_url` contains `anthropic.com` — no manual binding required. Anthropic has no embeddings endpoint; set `ANTH_EMBEDDING_URL` and `ANTH_EMBEDDING_TOKEN` to point at a separate OpenAI-compatible embeddings service (Ollama, LM Studio, OpenAI), or leave them empty to use keyword-only RAG retrieval.
+> **Anthropic is not OpenAI-compatible.** The package selects `AnthropicEngine` when a provider has `engine: 'anthropic'` **or** its `api_url` contains `anthropic.com` — no manual binding required. RAG works with Anthropic out of the box because retrieval is keyword-based and needs no extra service.
 
-> **Google Gemini is OpenAI-compatible.** The `gemini` provider talks to Google's OpenAI-compatible endpoint (`/v1beta/openai/…`), so it runs through the standard `OpenAiCompatibleEngine` — no `engine` key, no extra binding. Chat, streaming, tool calling, and embeddings all work with the same Bearer-token auth as OpenAI. Gemini has its own embedding models, so RAG vector search needs no separate service.
+> **Google Gemini is OpenAI-compatible.** The `gemini` provider talks to Google's OpenAI-compatible endpoint (`/v1beta/openai/…`), so it runs through the standard `OpenAiCompatibleEngine` — no `engine` key, no extra binding. Chat, streaming, and tool calling all work with the same Bearer-token auth as OpenAI.
 
 **Env var reference per provider:**
 
-| Provider | URL | Token | Model | Embedding URL | Embedding model | Embedding token |
-|---|---|---|---|---|---|---|
-| `ollama` | `OLLAMA_URL` | `OLLAMA_TOKEN` | `OLLAMA_MODEL` | `OLLAMA_EMBEDDING_URL` | `OLLAMA_EMBEDDING_MODEL` | — |
-| `openai` | `OPENAI_URL` | `OPENAI_API_KEY` | `OPENAI_MODEL` | `OPENAI_EMBEDDING_URL` | `OPENAI_EMBEDDING_MODEL` | — |
-| `lmstudio` | `LMSTUDIO_URL` | `LMSTUDIO_TOKEN` | `LMSTUDIO_MODEL` | `LMSTUDIO_EMBEDDING_URL` | `LMSTUDIO_EMBEDDING_MODEL` | — |
-| `anthropic` | `ANTH_URL` | `ANTH_API_KEY` | `ANTH_MODEL` | `ANTH_EMBEDDING_URL` | `ANTH_EMBEDDING_MODEL` | `ANTH_EMBEDDING_TOKEN` |
-| `gemini` | `GEMINI_URL` | `GEMINI_API_KEY` | `GEMINI_MODEL` | `GEMINI_EMBEDDING_URL` | `GEMINI_EMBEDDING_MODEL` | — |
-
-> `rag_embedding_timeout` (`AI_CHATBOX_EMBEDDING_TIMEOUT`) is a universal setting — it applies to all providers and is not overridable per provider. Configure it once in the RAG section.
-
-> **`rag_embedding_token`** — only needed when the embedding service uses a different API key than the chat provider. Useful for Anthropic users who point `ANTH_EMBEDDING_URL` at OpenAI or another separate service.
+| Provider | URL | Token | Model |
+|---|---|---|---|
+| `ollama` | `OLLAMA_URL` | `OLLAMA_TOKEN` | `OLLAMA_MODEL` |
+| `openai` | `OPENAI_URL` | `OPENAI_API_KEY` | `OPENAI_MODEL` |
+| `lmstudio` | `LMSTUDIO_URL` | `LMSTUDIO_TOKEN` | `LMSTUDIO_MODEL` |
+| `anthropic` | `ANTH_URL` | `ANTH_API_KEY` | `ANTH_MODEL` |
+| `gemini` | `GEMINI_URL` | `GEMINI_API_KEY` | `GEMINI_MODEL` |
 
 > The chatbox widget and the `AI` facade both resolve through the same named provider. `AI_CHATBOX_ACTIVE_PROVIDER` controls which provider is active for both.
 
@@ -413,22 +394,11 @@ ANTH_MODEL=claude-sonnet-4-6
 ANTH_VERSION=2023-06-01
 ```
 
-Anthropic does not expose an embeddings endpoint. RAG still works in **keyword-only mode** (no extra configuration needed). To enable vector/semantic search, point the embedding vars at a compatible service and provide its token separately:
-
-```env
-# RAG via a separate OpenAI-compatible embedding service
-ANTH_EMBEDDING_URL=https://api.openai.com/v1/embeddings
-ANTH_EMBEDDING_MODEL=text-embedding-3-small
-ANTH_EMBEDDING_TOKEN=sk-openai-key-here
-```
-
-Or use a local model (Ollama, LM Studio) — just set `ANTH_EMBEDDING_TOKEN` to whatever token that service expects (or leave it empty for Ollama).
-
-> When `ANTH_EMBEDDING_URL` is empty, the chatbox falls back to keyword search automatically (controlled by `AI_CHATBOX_RAG_KEYWORD_FALLBACK`). Documents can be uploaded and searched by keyword without any embedding service configured.
+RAG works with Anthropic with no extra configuration — retrieval is keyword-based and makes no extra API calls.
 
 #### Google Gemini
 
-Gemini ships in the default config as the `gemini` provider. It uses Google's **OpenAI-compatible endpoint**, so no engine switch is needed — chat, streaming, tool calling, and embeddings all go through the standard OpenAI-compatible engine. Create an API key at [Google AI Studio](https://aistudio.google.com/apikey) (a free tier is available).
+Gemini ships in the default config as the `gemini` provider. It uses Google's **OpenAI-compatible endpoint**, so no engine switch is needed — chat, streaming, and tool calling all go through the standard OpenAI-compatible engine. Create an API key at [Google AI Studio](https://aistudio.google.com/apikey) (a free tier is available).
 
 ```env
 AI_CHATBOX_ACTIVE_PROVIDER=gemini
@@ -436,13 +406,9 @@ GEMINI_API_KEY=AIza...
 GEMINI_MODEL=gemini-2.5-flash
 # Optional — these are the defaults:
 # GEMINI_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
-# GEMINI_EMBEDDING_URL=https://generativelanguage.googleapis.com/v1beta/openai/embeddings
-# GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 ```
 
-Unlike Anthropic, Gemini has native embedding models, so RAG vector search works with the same API key and no separate embedding service. Set `GEMINI_EMBEDDING_URL` to an empty string to use keyword-only retrieval instead.
-
-> Google's OpenAI-compatible layer is a subset of the native Gemini API. Native-only features (Google Search grounding, context caching, thinking budgets) are not reachable through it. Use the [Admin Diagnostics panel](#admin-dashboard) after switching to confirm chat and embeddings are reachable.
+> Google's OpenAI-compatible layer is a subset of the native Gemini API. Native-only features (Google Search grounding, context caching, thinking budgets) are not reachable through it. Use the [Admin Diagnostics panel](#admin-dashboard) after switching to confirm the provider is reachable.
 
 #### Groq (custom provider)
 
@@ -905,23 +871,19 @@ RAG lets the chatbox answer questions about **your own data** — documents, FAQ
 ```
 User sends a message
      ↓
-Message is embedded → cosine similarity search across all indexed chunks
+Message is matched by keyword (case-insensitive) against all indexed chunks
      ↓
-Top-K most relevant chunks are injected as a system message
+Top-K best-matching chunks are injected into the prompt
      ↓
 AI answers using your knowledge-base context
 ```
 
 ### Quick start
 
-**1. Enable RAG and set embedding config on your active provider:**
+**1. Enable RAG:**
 
 ```env
 AI_CHATBOX_RAG=true
-
-# Set embedding settings for your active provider (example: ollama)
-OLLAMA_EMBEDDING_URL=http://localhost:11434/v1/embeddings
-OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 ```
 
 **2. Run the migration:**
@@ -933,38 +895,6 @@ php artisan migrate
 **3. Upload documents** at `/ai-chatbox/rag` (requires an authenticated user by default).
 
 Every subsequent chat message will automatically retrieve and inject relevant context.
-
----
-
-### Embedding providers
-
-RAG uses a **separate embedding API** — distinct from the chat API. Any provider with an `/embeddings` endpoint works.
-
-Embedding settings are configured **per named provider** via `rag_embedding_url`, `rag_embedding_model`, and optionally `rag_embedding_token`. They are resolved through the active provider.
-
-> **No embedding URL?** RAG still works. When `rag_embedding_url` is not set, the package falls back to keyword search automatically (see [`rag_keyword_fallback`](#rag) in the config reference). You can upload documents and retrieve relevant chunks by keyword matching — no embedding service required.
-
-| Provider | URL env var | Model env var | Token env var |
-|---|---|---|---|
-| Ollama | `OLLAMA_EMBEDDING_URL` | `OLLAMA_EMBEDDING_MODEL` | — |
-| LM Studio | `LMSTUDIO_EMBEDDING_URL` | `LMSTUDIO_EMBEDDING_MODEL` | — |
-| OpenAI | `OPENAI_EMBEDDING_URL` | `OPENAI_EMBEDDING_MODEL` | — |
-| Google Gemini | `GEMINI_EMBEDDING_URL` | `GEMINI_EMBEDDING_MODEL` | — |
-| Anthropic (via OpenAI) | `ANTH_EMBEDDING_URL` | `ANTH_EMBEDDING_MODEL` | `ANTH_EMBEDDING_TOKEN` |
-
-| Provider | Example URL | Example model |
-|---|---|---|
-| Ollama | `http://localhost:11434/v1/embeddings` | `nomic-embed-text`, `mxbai-embed-large` |
-| LM Studio | `http://127.0.0.1:1234/v1/embeddings` | your loaded embedding model name |
-| OpenAI | `https://api.openai.com/v1/embeddings` | `text-embedding-3-small`, `text-embedding-3-large` |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/embeddings` | `gemini-embedding-001` |
-
-> **`rag_embedding_token`** — only set this when the embedding service requires a different API key from the chat provider (e.g. Anthropic chat + OpenAI embeddings). For Ollama/LM Studio this can be left empty.
-
-> **Ollama:** Pull the embedding model first:
-> ```bash
-> ollama pull nomic-embed-text
-> ```
 
 ---
 
@@ -981,7 +911,7 @@ Maximum upload size: **10 MB** per file.
 
 ### How chunking works
 
-Documents are split into overlapping text chunks before embedding:
+Documents are split into overlapping text chunks before they are stored:
 
 ```
 rag_chunk_size    = 500 tokens ≈ 2 000 chars (default)
@@ -996,43 +926,24 @@ The chunker:
 
 ---
 
-### Retrieval modes
-
-The package supports two retrieval strategies. They work together: vector search runs first when an embedding URL is configured, and keyword search runs as an automatic fallback when it is not — or when the embedding call fails.
-
-| | Vector search | Keyword search |
-|---|---|---|
-| **Requires** | Embedding URL + model configured for the active provider | Nothing — works with any provider |
-| **How it works** | The user's query is embedded; cosine similarity is computed in PHP against every stored chunk | The query is split into words ≥ 3 characters; a SQL `LIKE` search finds chunks containing any of those words, ranked by hit count |
-| **Precision** | High — finds semantically related content even when exact words differ | Moderate — matches on exact words only |
-| **Setup** | Set `rag_embedding_url` and `rag_embedding_model` on the active provider | No extra setup — enabled by default via `rag_keyword_fallback=true` |
-
-**Which mode runs on each request:**
-
-| Condition | Mode used |
-|---|---|
-| Embedding URL is configured and the call succeeds | Vector search |
-| Embedding URL is absent **and** `rag_keyword_fallback=true` (default) | Keyword-only |
-| Embedding URL is configured but the call fails **and** `rag_keyword_fallback=true` | Keyword fallback |
-| No embedding available **and** `rag_keyword_fallback=false` | No context — `rag_no_context_prompt` guard fires instead |
-
-> **Keyword mode is not a degraded fallback — it is a fully usable mode.** Documents uploaded without an embedding URL are indexed for keyword retrieval immediately after chunking. The Knowledge Base UI at `/ai-chatbox/rag` labels which mode is active and what is needed to upgrade to vector search.
-
----
-
 ### How retrieval works
+
+Retrieval is **keyword-based** and needs no extra service, API key, or database feature. It works the same way with every provider and every database. Documents are indexed simply by being chunked and stored — they are searchable immediately.
 
 On every chat message:
 
-1. **Vector path** — the user's query is embedded using the configured model; cosine similarity is computed in PHP against all stored chunks; chunks below `rag_similarity_threshold` (default `0.2`) are discarded
-2. **Keyword path** (when `rag_keyword_fallback=true` and step 1 produced no results) — the query is split into words ≥ 3 characters; a SQL `LIKE` search is run across all chunks from `ready` documents; results are ranked by number of matching terms
-3. The top `rag_top_k` (default `10`) chunks from whichever path ran are injected as a system message using `rag_context_prompt`, replacing the `{chunks}` placeholder
+1. The query is lowercased, split on whitespace, and stripped of punctuation. Terms shorter than 3 characters and words listed in `rag_keyword_stop_words` are dropped
+2. A SQL `LIKE` search (case-insensitive on every database) finds chunks containing any remaining term, across all chunks from documents with indexed chunks
+3. Chunks are ranked by their total number of term hits (ties are broken by document, then chunk order)
+4. The top `rag_top_k` (default `10`) chunks are injected using `rag_context_prompt`, replacing the `{chunks}` placeholder
+
+Matching is on words, not meaning: a question phrased with different words than the document may not match, so write documents using the terms your users are likely to type.
 
 The default prompt instructs the model to answer **only** from the retrieved chunks and reply "I don't have that information in my knowledge base" when the answer is not found there. Edit `rag_context_prompt` in the published config to customise it.
 
 #### Grounding when nothing matches
 
-A common complaint is *"the bot answered from its own knowledge instead of my documents."* This happens on questions the knowledge base doesn't cover: when **no chunk clears `rag_similarity_threshold`** (or the embedding call fails, or there are no indexed documents), there is nothing to inject — so without a guard the model is left completely unconstrained and falls back to its training data.
+A common complaint is *"the bot answered from its own knowledge instead of my documents."* This happens on questions the knowledge base doesn't cover: when **no chunk matches any query term** (or there are no indexed documents), there is nothing to inject — so without a guard the model is left completely unconstrained and falls back to its training data.
 
 To prevent this, when RAG is enabled but no chunk matches, the package injects `rag_no_context_prompt` instead. The default refuses factual answers while still allowing greetings and small talk:
 
@@ -1044,9 +955,9 @@ To prevent this, when RAG is enabled but no chunk matches, the package injects `
     . "You may still respond naturally to greetings, thanks, and small talk.",
 ```
 
-Set it to an empty string to disable the guard (the model answers unconstrained when nothing matches). If your bot is *still* going off-context even when chunks **are** retrieved, tighten `rag_context_prompt` to forbid outside knowledge outright, and consider raising `rag_similarity_threshold` so weak/irrelevant chunks aren't injected.
+Set it to an empty string to disable the guard (the model answers unconstrained when nothing matches). If your bot is *still* going off-context even when chunks **are** retrieved, tighten `rag_context_prompt` to forbid outside knowledge outright, and consider lowering `rag_top_k` so fewer weak matches are injected.
 
-> **Scale:** Similarity is computed in PHP and works well up to a few thousand chunks. For larger knowledge bases, consider switching to a database with native vector support such as `pgvector` for PostgreSQL.
+> **Scale:** Keyword matching runs as a SQL `LIKE` query over chunk content and works well up to a few thousand chunks. For much larger knowledge bases, consider a database with full-text search.
 
 ---
 
@@ -1056,19 +967,11 @@ Visit **`/ai-chatbox/rag`** (authenticated users only).
 
 | Action | Description |
 |---|---|
-| **Upload** | Select a `.md` or `.txt` file, optionally set a title, click *Upload & Index* (or *Save & Chunk* in keyword-only mode) |
-| **Reprocess** | Re-chunk and re-embed an existing document after changing chunk or embedding settings |
+| **Upload** | Select a `.md` or `.txt` file, optionally set a title, click *Save & Chunk* |
+| **Reprocess** | Re-chunk an existing document after changing chunk settings |
 | **Delete** | Remove the document and all its chunks permanently (confirmation required) |
 
-Each document shows its status (`Pending` → `Processing` → `Ready` / `Failed`), chunk count, and expandable error details on failure.
-
-**Banners:**
-
-| Condition | Banner |
-|---|---|
-| Embedding URL and model are both set | No banner — full vector search mode |
-| Embedding URL is **not** set | Amber warning — keyword-only mode; uploads are still enabled |
-| Embedding URL is set but model is **missing** | Red error — misconfigured; uploads are disabled until corrected |
+Each document shows its status (`Pending` → `Processing` → `Ready`), chunk count, and any note (for example, when a very large document was truncated at `rag_max_chunks_per_document`). Each document also has a test chat that answers using only that document's chunks.
 
 ---
 
@@ -1092,7 +995,7 @@ The intended workflow is **generate once, commit, rebuild anywhere**:
    php artisan ai-chatbox:graphify
    ```
 
-   This reads every markdown file under `graphify-out/` (recursively) and imports each as a knowledge-base document through the same chunking pipeline as manual uploads. With no embedding endpoint configured (e.g. the Anthropic provider) the documents are indexed for keyword retrieval; with an embedding endpoint they are embedded for vector search.
+   This reads every markdown file under `graphify-out/` (recursively) and imports each as a knowledge-base document through the same chunking pipeline as manual uploads. The documents are indexed for keyword retrieval immediately.
 
 | Option | Description |
 |---|---|
@@ -1314,7 +1217,7 @@ Visit **`/ai-chatbox/admin`** (authenticated users only).
 | **Named providers** | All configured providers and their settings |
 | **Environment** | Laravel version, PHP version, app environment, debug mode |
 
-Diagnostic checks include: missing API URL/token/model, placeholder tokens left in place, `APP_DEBUG` on in production, SSRF conflicts with local URLs, open CORS origins, missing database tables, invalid RAG chunk settings, failed or unembedded documents, weak admin middleware, and selected frontend driver not installed.
+Diagnostic checks include: missing API URL/token/model, placeholder tokens left in place, `APP_DEBUG` on in production, SSRF conflicts with local URLs, open CORS origins, missing database tables, invalid RAG chunk settings, zero indexed chunks, weak admin middleware, and selected frontend driver not installed.
 
 ---
 
@@ -1372,7 +1275,7 @@ POST   /ai-chatbox/clear                                Clear server-side histor
 GET    /ai-chatbox/rag                                  Knowledge Base — list indexed documents  [auth]
 POST   /ai-chatbox/rag                                  Knowledge Base — upload a document       [auth]
 DELETE /ai-chatbox/rag/{id}                             Knowledge Base — delete a document       [auth]
-POST   /ai-chatbox/rag/{id}/reprocess                   Knowledge Base — re-chunk and re-embed   [auth]
+POST   /ai-chatbox/rag/{id}/reprocess                   Knowledge Base — re-chunk   [auth]
 
 GET    /ai-chatbox/admin                                Admin dashboard                          [auth]
 GET    /ai-chatbox/admin/conversations                  Conversations list                       [auth]
@@ -1516,9 +1419,9 @@ The package is organised into four explicit layers. Each layer communicates only
 │  HTTP request / response only                        │
 ├──────────────────────────────────────────────────────┤
 │  Layer 3 — RAG                                       │
-│  RagRetriever · EmbeddingService · DocumentChunker   │
+│  RagRetriever · RagIngestor · DocumentChunker        │
 │  RagDocument + RagChunk models                       │
-│  Document upload, chunking, embedding, retrieval     │
+│  Document upload, chunking, keyword retrieval       │
 ├──────────────────────────────────────────────────────┤
 │  Layer 2 — Memory                                    │
 │  ContextManager                                      │
@@ -1582,7 +1485,6 @@ src/
 │       └── KnowledgeBaseSearchTool.php
 ├── Services/
 │   ├── RagRetriever.php
-│   ├── EmbeddingService.php
 │   └── DocumentChunker.php
 ├── resources/
 │   └── views/
@@ -1730,7 +1632,7 @@ Orchestrator runs add their own codes (`O01`–`O06`) — see [Orchestration err
 composer test
 ```
 
-The test suite covers: controller responses, error classification, session history, conversation thread isolation, token-based context trimming, SSE streaming, RAG document upload/delete/reprocess, RAG context injection (vector and keyword fallback), CORS middleware, SSRF protection, health check logic, `AiManager` named provider resolution and engine selection, `AiProvider` fluent modifiers and immutability, the `AI` facade, the `AnthropicEngine` (complete/stream/headers/system message extraction), admin diagnostics (all config groups, keyword-only mode notices), and the `ai-chatbox:prune-conversations` command (pre-flight checks, deletion, boundary conditions, cascade, `--dry-run`, `--force`, config key precedence); and the **AI orchestrator** — engine tool-calling for both the OpenAI-compatible and Anthropic engines (payload shapes, tool-call parsing, tool-result messages), the orchestration loop (tool execution, step limit, timeout, and `O03`–`O06` recoverable failures), the tool registry (allow-list, authorization, schema output), the `ai-chatbox:make-tool` generator (blank + model-backed scaffolding, typed filters, overwrite protection), and backward compatibility (identical behaviour when the orchestrator is disabled) — using PHPUnit 11 and Orchestra Testbench.
+The test suite covers: controller responses, error classification, session history, conversation thread isolation, token-based context trimming, SSE streaming, RAG document upload/delete/reprocess, RAG context injection (keyword retrieval), CORS middleware, SSRF protection, health check logic, `AiManager` named provider resolution and engine selection, `AiProvider` fluent modifiers and immutability, the `AI` facade, the `AnthropicEngine` (complete/stream/headers/system message extraction), admin diagnostics (all config groups), and the `ai-chatbox:prune-conversations` command (pre-flight checks, deletion, boundary conditions, cascade, `--dry-run`, `--force`, config key precedence); and the **AI orchestrator** — engine tool-calling for both the OpenAI-compatible and Anthropic engines (payload shapes, tool-call parsing, tool-result messages), the orchestration loop (tool execution, step limit, timeout, and `O03`–`O06` recoverable failures), the tool registry (allow-list, authorization, schema output), the `ai-chatbox:make-tool` generator (blank + model-backed scaffolding, typed filters, overwrite protection), and backward compatibility (identical behaviour when the orchestrator is disabled) — using PHPUnit 11 and Orchestra Testbench.
 
 ---
 
@@ -1773,12 +1675,9 @@ AI_CHATBOX_TITLE="AI Assistant"
 AI_CHATBOX_MEMORY_DRIVER=session  # session | database
 
 # ── RAG ───────────────────────────────────────────────────────────────────────
-# Embedding URL and model are per-provider — set them in the provider block below.
 # Tuning values (top_k, chunk_size, etc.) are set in the published config file.
 AI_CHATBOX_RAG=false
-AI_CHATBOX_EMBEDDING_TIMEOUT=10       # universal — applies to all providers
-AI_CHATBOX_RAG_PROCESSING_TIMEOUT=0  # 0 = no limit
-AI_CHATBOX_RAG_KEYWORD_FALLBACK=true  # keyword search when embedding URL is absent
+AI_CHATBOX_RAG_PROCESSING_TIMEOUT=300  # 0 = no limit
 
 # ── AI Orchestrator (agentic tool calling) ────────────────────────────────────
 # Off by default. When enabled, the model can call allow-listed tools. Requires a
@@ -1796,33 +1695,22 @@ AI_CHATBOX_ORCHESTRATOR_TIMEOUT=60    # wall-clock seconds for the whole run
 OLLAMA_URL=http://localhost:11434/v1/chat/completions
 OLLAMA_TOKEN=your-ollama-token
 OLLAMA_MODEL=gpt-oss:120b
-OLLAMA_EMBEDDING_URL=http://localhost:11434/v1/embeddings
-OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 
 # LM Studio
 LMSTUDIO_URL=http://127.0.0.1:1234/v1/chat/completions
 LMSTUDIO_TOKEN=lmstudio
 LMSTUDIO_MODEL=phi-3.5-mini-instruct
-LMSTUDIO_EMBEDDING_URL=http://127.0.0.1:1234/v1/embeddings
-LMSTUDIO_EMBEDDING_MODEL=text-embedding-nomic-embed-text-v1.5
 
 # OpenAI
 OPENAI_URL=https://api.openai.com/v1/chat/completions
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o
-OPENAI_EMBEDDING_URL=https://api.openai.com/v1/embeddings
-OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 
 # Anthropic (Claude) — native Messages API, auto-detected via anthropic.com in URL
 ANTH_URL=https://api.anthropic.com/v1/messages
 ANTH_API_KEY=
 ANTH_MODEL=claude-sonnet-4-6
 ANTH_VERSION=2023-06-01              # anthropic-version header; update when Anthropic releases a new version
-# Anthropic has no embeddings endpoint.
-# Leave empty for keyword-only RAG, or point at a compatible service (OpenAI, Ollama, LM Studio):
-ANTH_EMBEDDING_URL=
-ANTH_EMBEDDING_MODEL=
-ANTH_EMBEDDING_TOKEN=                # separate token for the embedding service (if different from ANTH_API_KEY)
 
 # Groq / OpenRouter / custom providers — add a 'providers' entry in config/ai-chatbox.php
 # (see Provider examples in the docs above)

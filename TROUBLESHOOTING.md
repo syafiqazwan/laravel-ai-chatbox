@@ -52,7 +52,7 @@ Visit **`/ai-chatbox/admin`** (the `route_prefix` defaults to `ai-chatbox`). The
 | **Response** | `system_prompt`, `temperature`, `max_tokens` sanity (e.g. `max_tokens` very low → truncated replies) |
 | **History** | `memory_driver` / `history_limit` / `context_token_limit` sanity |
 | **Frontend / Widget** | invalid `frontend` driver, `position`, `color_scheme`, `storage`; markdown/CDN notes |
-| **RAG** | `rag_embedding_url` set but `rag_embedding_model` empty; external embedding host with no `rag_embedding_token`; documents in `failed` state; zero indexed chunks |
+| **RAG** | missing RAG tables; `rag_top_k` / `rag_chunk_size` / `rag_chunk_overlap` out of range; no documents uploaded yet; leftover documents in `failed` state |
 | **Memory** | `memory_driver=database` but the tables aren't migrated |
 | **Admin Protection** | admin / RAG routes still on the bare `[web, auth]` gate (any logged-in user gets in) |
 | **Streaming** | `stream=true` combined with settings/servers that buffer SSE |
@@ -109,7 +109,7 @@ These are resolved by fixing your `.env` or published `config/ai-chatbox.php`.
 |------|---------|------------|
 | `E05` | SSRF protection blocked the request — the configured URL resolves to a private or reserved IP | **Loopback (`127.0.0.1`, `localhost`, `::1`) is exempt** and always allowed, so a local Ollama/LM Studio on `localhost` works with SSRF protection **on**. `E05` now only fires for *other* private/reserved ranges — e.g. a WSL/LAN IP like `172.x` / `192.168.x`, or cloud-metadata `169.254.x`. If that host is intentional, set `AI_CHATBOX_SSRF_PROTECTION=false`. Do **not** disable in production for an external provider. |
 
-> **Redirects are never followed.** For security (SSRF + auth-header replay), the package sends `allow_redirects=false` on every provider/embedding/health request. A provider URL that returns a `3xx` redirect will **not** be followed — point the URL at the final endpoint. A redirecting or wrong URL now typically surfaces as `E18` (unparseable reply) rather than `E10`.
+> **Redirects are never followed.** For security (SSRF + auth-header replay), the package sends `allow_redirects=false` on every provider/health request. A provider URL that returns a `3xx` redirect will **not** be followed — point the URL at the final endpoint. A redirecting or wrong URL now typically surfaces as `E18` (unparseable reply) rather than `E10`.
 
 ---
 
@@ -261,16 +261,7 @@ Every line the package writes is prefixed `AI Chatbox`. Search for the exact phr
 | `AI Chatbox orchestrator: tool authorize() threw — treating as denied.` | 🟠 | A tool's `authorize()` raised (treated as `O04` denied) — review that method. |
 | `AI Chatbox orchestrator: knowledge_base_search failed.` | 🟠 | The built-in KB-search tool errored (RAG query failed under the orchestrator). |
 | `AI Chatbox RAG retrieval failed` | 🟠 | RAG lookup threw during prompt building — the message is sent **without** grounding rather than failing. |
-| `AI Chatbox RAG: embedding unavailable — falling back to keyword search.` | 🔵 | No embedding endpoint configured → RAG is using keyword search (works, but lower quality). See [silent fallbacks](#silent-fallbacks-no-error-but-not-what-you-expected). |
-| `AI Chatbox RAG: Query embedding failed` | 🟠 | The query couldn't be embedded — no RAG context this message. Check `rag_embedding_url`/token. |
-| `AI Chatbox RAG: rag_embedding_url is not configured.` | 🟠 | Embedding requested but no URL set. |
-| `AI Chatbox RAG: Embedding API call failed.` / `Batch embedding API call failed` | 🔴/🟠 | The embedding provider itself errored — check its URL/token/model. |
-| `AI Chatbox RAG: ... returned an unrecognised format.` | 🟠 | The embedding endpoint replied with an unexpected shape — wrong endpoint/model. |
-| `AI Chatbox RAG: Chunk embedding dimension mismatch — skipping chunk.` | 🟠 | Stored chunks use a different embedding dimension than the current model — **reprocess the document** after changing the embedding model. |
-| `AI Chatbox RAG: Skipped chunks with no stored embedding — reprocess the document to fix.` | 🟠 | Some chunks were stored without a vector — reprocess the document. |
-| `AI Chatbox RAG: All chunk embeddings failed — document marked as failed.` | 🔴 | Ingestion failed for a whole document → it shows `failed` in the Knowledge Base. Fix embeddings, then reprocess. |
 | `AI Chatbox RAG: document exceeded rag_max_chunks_per_document — truncating.` | 🟠 | The document was too large and was cut off — raise the cap or split the source. |
-| `AI Chatbox RAG: No chunks met the similarity threshold` | 🔵 | Retrieval found nothing similar enough — lower `rag_similarity_threshold`. |
 
 ---
 
@@ -408,21 +399,21 @@ Any customisation of the gate disables the tripwire. In `local`/`testing` the ro
 
 ### RAG / Knowledge Base issues
 
-**Document stuck on `processing`.** Ingestion runs synchronously in the upload request. If the PHP process was killed mid-run (deploy, OOM, fatal), the row can be left at `processing` — but its **previous** chunks are still intact (ingestion is atomic: new chunks are embedded first, then swapped in one transaction). Re-run **Reprocess** on the document to finish it.
+**Document stuck on `processing`.** Ingestion runs synchronously in the upload request. If the PHP process was killed mid-run (deploy, OOM, fatal), the row can be left at `processing` — but its **previous** chunks are still intact (ingestion is atomic: new chunks are written and swapped in one transaction). Re-run **Reprocess** on the document to finish it.
 
-**Document marked `failed`.** Every embedding call failed. Check the log for `All chunk embeddings failed`, then verify `rag_embedding_url` / `rag_embedding_model` and that the embedding service is reachable. The document's `error_message` (shown in the admin) has the details.
+**Document marked `failed`.** Ingestion no longer calls any external service, so new uploads are not marked `failed` for that reason. A `failed` status can only be left over from a document ingested before keyword-only RAG — **Reprocess** it and it becomes `ready`. If reprocessing fails, check the log for `AI Chatbox` errors and the document's `error_message` in the admin.
 
-**Some chunks have no vector / retrieval is weak.** Individual chunk embeddings failed but not all — those chunks are stored without a vector and skipped during vector search (the `error_message` reads "*N of M chunks failed to embed*"). Fix the embedding service and Reprocess.
+**The bot doesn't find an answer that is in my documents.** Retrieval is keyword-based: the query is lowercased, split into words, and terms shorter than 3 characters or listed in `rag_keyword_stop_words` are ignored; chunks are matched with a case-insensitive `LIKE` and ranked by how many terms they contain. A question phrased with entirely different words than the document will not match. Use the terms your users type in the document, and check that `rag_enabled` is `true` and that the document shows `ready` with a chunk count above zero.
 
-**Embeddings fail only when using a separate embedding host.** The chat provider's `api_token` is **no longer** reused for a *different* embedding host (that would leak the key). If `rag_embedding_url` points at a different host than the chat `api_url` and needs auth, set an explicit `rag_embedding_token` (e.g. `OPENAI_EMBEDDING_TOKEN`) — otherwise the embedding request is sent with no auth header and the provider rejects it.
+**Retrieval stopped working after updating the package.** Run `php artisan migrate` to apply the latest migrations. No reprocessing of existing documents is needed; existing chunks keep working.
 
 **Large document only partially indexed.** A single document is capped at `rag_max_chunks_per_document` (default **5000**; `AI_CHATBOX_RAG_MAX_CHUNKS`, `0` = no cap). Beyond the cap, extra chunks are dropped and the `error_message` notes "*Only the first N chunks were indexed*". Raise the cap or split the document.
 
-**Upload/reprocess hangs or ties up a worker.** Ingestion is synchronous with a `rag_processing_timeout` — now defaulting to **300s** (was previously unlimited). For very slow local embedding models set `AI_CHATBOX_RAG_PROCESSING_TIMEOUT` higher, or `0` for no limit. Embeddings are batched (`rag_embedding_batch_size`, default 32) to cut round-trips.
+**Upload/reprocess hangs or ties up a worker.** Ingestion is synchronous with a `rag_processing_timeout` — defaulting to **300s**. For very large documents set `AI_CHATBOX_RAG_PROCESSING_TIMEOUT` higher, or `0` for no limit. `rag_max_chunks_per_document` also bounds the work per document.
 
 **Non-ASCII documents (CJK, accents, emoji) failed to ingest.** Fixed — chunking is now multibyte-safe. If an older upload failed with a DB "Incorrect string value" error, just re-upload it.
 
-**`ai-chatbox:graphify` re-embeds everything every run.** Fixed — the importer now stores a content hash and **skips unchanged files**, re-ingesting only changed/new ones (and removing docs whose source file is gone). Output reports "*N indexed, M unchanged*".
+**`ai-chatbox:graphify` re-imports everything every run.** Fixed — the importer now stores a content hash and **skips unchanged files**, re-ingesting only changed/new ones (and removing docs whose source file is gone). Output reports "*N indexed, M unchanged*".
 
 ---
 
@@ -499,11 +490,10 @@ Some features **degrade quietly** by design — you get an answer, but not the b
 
 | You configured… | …but it silently does this | Tell-tale log line / signal |
 |---|---|---|
-| RAG with no embedding endpoint | Uses **keyword** search instead of vector similarity | `embedding unavailable — falling back to keyword search` |
-| RAG, but nothing scores high enough | Injects **no** grounding for that message (answers from base knowledge) | `No chunks met the similarity threshold` — lower `rag_similarity_threshold` |
+| RAG, but no chunk contains any query term | Injects the `rag_no_context_prompt` guard instead of context (the model is told the knowledge base has no answer) | No log line — check the wording of the question against your documents |
+| Orchestrator `knowledge_base_search` tool with `rag_enabled=false` | Returns **no passages** | No log line — set `AI_CHATBOX_RAG=true` |
 | Orchestrator ON, but no capable provider / no tools / model declined | Falls back to a **single plain completion** (non-agentic) | No `O##` code; see [orchestrator tools never fire](#ai-orchestrator-enabled-but-tools-never-fire) |
 | Orchestrator hit `orchestrator_max_steps` | Makes one final **tool-less** call for a best-effort answer | No `O01` any more; raise `orchestrator_max_steps` if replies feel cut off |
-| Separate embedding host needing auth, no `rag_embedding_token` | Sends the embedding request **without** an auth header (then the provider rejects it) | Embedding API call failed |
 
 > If a feature "seems off but throws nothing," this table is where to look — then confirm with the matching log line.
 
@@ -518,7 +508,7 @@ The package's Artisan commands print their own diagnostics to stdout.
 - `graphify-out directory not found` — run graphify first, or pass the correct `--dir`.
 - `No markdown files found under …` — the directory has no `.md` files.
 - `skipped (empty/unreadable): …` — that file was empty or unreadable (warning, continues).
-- `failed: … — <error>` — that file threw during ingestion (embedding/DB error).
+- `failed: … — <error>` — that file threw during ingestion (DB error).
 - `RAG is currently disabled — set AI_CHATBOX_RAG=true` — documents were imported but won't be used until RAG is enabled.
 
 **`php artisan ai-chatbox:make-tool`** (scaffold an orchestrator tool):
