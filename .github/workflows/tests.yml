@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # composer.json claims ^10.0|^11.0|^12.0, so test all three. Each
+        # composer.json claims ^10.0|^11.0|^12.0|^13.0, so test all four. Each
         # Laravel release pins a Testbench major, which in turn pins the PHPUnit
         # range — hence the explicit per-row pairing rather than a bare axis.
         include:
@@ -39,6 +39,9 @@ jobs:
           - { laravel: "12.*", testbench: "^10.0", phpunit: "^11.5", php: "8.2" }
           - { laravel: "12.*", testbench: "^10.0", phpunit: "^11.5", php: "8.3" }
           - { laravel: "12.*", testbench: "^10.0", phpunit: "^11.5", php: "8.4" }
+          # Laravel 13 — Testbench 11 (PHPUnit 11.5.50+/12/13), PHP 8.3+
+          - { laravel: "13.*", testbench: "^11.0", phpunit: "^11.5.50", php: "8.3" }
+          - { laravel: "13.*", testbench: "^11.0", phpunit: "^11.5.50", php: "8.4" }
 
     steps:
       - name: Checkout

@@ -4,7 +4,7 @@
 [![Latest Version](https://img.shields.io/packagist/v/syafiqazwan/laravel-ai-chatbox.svg?label=packagist)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
 [![Total Downloads](https://img.shields.io/packagist/dt/syafiqazwan/laravel-ai-chatbox.svg)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
 [![PHP](https://img.shields.io/packagist/php-v/syafiqazwan/laravel-ai-chatbox.svg)](https://packagist.org/packages/syafiqazwan/laravel-ai-chatbox)
-[![Laravel](https://img.shields.io/badge/Laravel-10%20|%2011%20|%2012-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
+[![Laravel](https://img.shields.io/badge/Laravel-10%20|%2011%20|%2012%20|%2013-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
 [![License](https://img.shields.io/packagist/l/syafiqazwan/laravel-ai-chatbox.svg)](LICENSE)
 
@@ -97,7 +97,7 @@ Connect to any **OpenAI-compatible API** including Ollama, OpenAI, Google Gemini
 | | Version |
 |---|---|
 | PHP | 8.2 or higher |
-| Laravel | 10, 11, or 12 |
+| Laravel | 10, 11, 12, or 13 (Laravel 13 needs PHP 8.3+) |
 
 > No Node.js or npm is required in your application. The Vue bundle is pre-compiled and shipped as a static asset. The `blade` and `livewire` drivers need no compiled assets at all.
 

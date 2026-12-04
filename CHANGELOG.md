@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **Laravel 13 support** — `illuminate/support`, `illuminate/routing` and `illuminate/http` now accept `^13.0`. Laravel 13 requires PHP 8.3+; the package itself still supports PHP 8.2 on Laravel 10–12. CI tests Laravel 13 (Testbench 11) on PHP 8.3 and 8.4.
+
 ### Removed
 - **`EmbeddingService`** and all vector (embedding / cosine-similarity) retrieval. RAG no longer calls any embeddings endpoint.
 - The **`embedding` column** on `ai_chatbox_rag_chunks` (dropped by the new migration `2024_01_01_000006_drop_embedding_from_ai_chatbox_rag_chunks_table`).
